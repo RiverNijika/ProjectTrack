@@ -15,6 +15,8 @@ import com.projecttrack.app.ui.preview.FilePreviewViewModel
 import com.projecttrack.app.ui.projects.ProjectDetailViewModel
 import com.projecttrack.app.ui.projects.ProjectEditViewModel
 import com.projecttrack.app.ui.projects.ProjectListViewModel
+import com.projecttrack.app.ui.settings.SettingsViewModel
+import com.projecttrack.app.ui.status.RecordStatusViewModel
 
 /**
  * 手工依赖注入的 ViewModel 工厂：从应用容器取出仓库与导入管理器。
@@ -22,7 +24,11 @@ import com.projecttrack.app.ui.projects.ProjectListViewModel
 object AppViewModelProvider {
     val Factory = viewModelFactory {
         initializer {
-            ProjectListViewModel(projectTrackApplication().container.projectRepository)
+            val container = projectTrackApplication().container
+            ProjectListViewModel(
+                repository = container.projectRepository,
+                preferences = container.preferences,
+            )
         }
         initializer {
             ProjectEditViewModel(
@@ -37,6 +43,7 @@ object AppViewModelProvider {
                 repository = container.projectRepository,
                 fileRepository = container.fileRepository,
                 importManager = container.importManager,
+                preferences = container.preferences,
             )
         }
         initializer {
@@ -77,6 +84,17 @@ object AppViewModelProvider {
         }
         initializer {
             BackupViewModel(projectTrackApplication().container.backupManager)
+        }
+        initializer {
+            SettingsViewModel(projectTrackApplication().container.preferences)
+        }
+        initializer {
+            val container = projectTrackApplication().container
+            RecordStatusViewModel(
+                savedStateHandle = createSavedStateHandle(),
+                repository = container.projectRepository,
+                importManager = container.importManager,
+            )
         }
     }
 

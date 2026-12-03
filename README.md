@@ -8,6 +8,19 @@
 
 > **正式版本 / Stable Release**：当前为 **0.2.0（versionCode 2）正式版本**，正式签名、覆盖升级与设备验收均已完成。版本说明与下载见 [GitHub Release v0.2.0](https://github.com/RiverNijika/ProjectTrack/releases/tag/v0.2.0)，发布与升级规则见 [RELEASE.md](RELEASE.md)。
 
+> **开发候选 / Development Candidate**：**0.3.0（versionCode 3）** 正在开发中，**未发布、未签名、未上传**。本候选新增三主题、项目图标/颜色、统一记录当前情况、不可变创建时间规则、Room 1→2 及 v1/v2 备份兼容。0.2.0 仍是当前正式稳定版本；0.3.0 详情见 [RELEASE_NOTES_0.3.0.md](RELEASE_NOTES_0.3.0.md)。
+
+## 0.3.0 开发候选（未发布）
+
+- **主题**：绿白（默认）、蓝白、黑白 Monochrome；应用级 Material 3 配色，不依赖动态取色，设置后立即生效并持久化。
+- **项目视觉标识**：8 种本地 Material Icons 图标 + 8 种识别色，持久化到项目数据并随备份恢复；图标有 `contentDescription`，颜色不是唯一信息载体。
+- **统一记录当前情况**：项目详情主操作为“记录当前情况”，一次填写标题、说明、可选手动时间和可选多个文件；节点先保存，文件可选；部分文件失败时保留节点、显示失败并只重试失败文件。
+- **节点时间规则**：`createdAt` 创建后不可变；`occurredAt` 仅在用户明确开启手动时间时改变，新增手动标志；默认按创建时间排序和计算当前状态，设置页可切换为手动依据，切换不写数据库；编辑标题/说明/关联文件不会修改时间。
+- **Room/备份**：Room 1→2，新增 `app/schemas/.../2.json` 和真实 `Migration 1→2`；备份 format 保持 1、databaseVersion=2；v1 使用默认视觉字段并保留旧手动时间，v2 完整保留视觉标识/手动标志/时间。
+- **图标许可**：Google Material Icons（Apache-2.0），本地 VectorDrawable，无运行时下载；来源和修改说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，完整许可文本随 APK 打包。
+- **验证**：JVM 87 项通过；Android 仪器测试 21 项，API 36 与 API 26 各 21/21；Lint 0 errors / 4 warnings；Debug/Test/Release/AAB 构建通过。红米 API 37 当前未连接，`BLOCKED_PHONE`。API 31/32 和其它 ROM 未验证。
+- 版本号：`versionCode 3` / `versionName 0.3.0`；Room 版本 2、备份 databaseVersion 2；minSdk 26 / targetSdk 37。尚未发布，不得写成已发布。
+
 ProjectTrack 是一款完全本地化的 Android 项目进度跟踪应用。它围绕一个简单的结构工作：
 
 **项目 + 用户随时定义的进度节点 + 文字记录 + 本地文件资料库。**
@@ -255,6 +268,19 @@ Android 仪器测试位于 `app/src/androidTest/java/`，在真实设备上覆�
 > **AI-Created / AI 制作**：This project is primarily implemented by AI, with a human project owner responsible for requirements, product decisions, license selection, and release governance.
 
 > **Stable Release**: the current version is **0.2.0 (versionCode 2)**. Production signing, in-place upgrade verification, and device acceptance are complete. See [GitHub Release v0.2.0](https://github.com/RiverNijika/ProjectTrack/releases/tag/v0.2.0) for notes and downloads, and [RELEASE.md](RELEASE.md) for release and upgrade rules.
+
+> **Development Candidate**: **0.3.0 (versionCode 3)** is in development and is **unreleased, unsigned, and not uploaded**. It adds three themes, persistent project icons/colors, a unified “Record current status” flow, immutable creation-time rules, Room 1→2, and v1/v2 backup compatibility. 0.2.0 remains the current stable release; see [RELEASE_NOTES_0.3.0.md](RELEASE_NOTES_0.3.0.md).
+
+## 0.3.0 Development Candidate (unreleased)
+
+- **Themes**: Green & White (default), Blue & White, and Monochrome; app-level Material 3 color schemes with no dynamic color. Changes apply immediately and persist.
+- **Project visuals**: eight bundled Material Icons and eight identification colors, persisted in project data and preserved by backup/restore. Icons have `contentDescription`; color is not the sole information carrier.
+- **Unified “Record current status”**: the project-detail primary action accepts a title, description, optional manual time, and optional multiple files. The node is saved first; files are optional. Partial file failures keep the node, report failures, and retry only failed files.
+- **Node time rules**: `createdAt` is immutable after creation; `occurredAt` changes only when manual time is explicitly enabled, with a persisted manual flag. Timeline/current status default to creation time; the settings option switches the view only and never writes timestamps. Editing title/description/file associations does not alter either timestamp.
+- **Room/backup**: Room 1→2 with a real migration and `app/schemas/.../2.json`; backup format stays 1 with databaseVersion=2. v1 restores use default visuals and retain historical manual times; v2 preserves visuals, manual flags, and both timestamps.
+- **Icon licensing**: Google Material Icons (Apache-2.0), converted to local VectorDrawables with no runtime download. Sources and modifications are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); the full license is bundled in the APK.
+- **Verification**: 87 JVM tests passed; 21 Android instrumentation tests passed on each of API 36 and API 26; Lint has 0 errors / 4 warnings; Debug/Test/Release/AAB builds passed. Redmi API 37 is currently unavailable (`BLOCKED_PHONE`). API 31/32 and other ROMs are unverified.
+- Version: `versionCode 3` / `versionName 0.3.0`; Room 2 and backup databaseVersion 2; minSdk 26 / targetSdk 37. This is not a release.
 
 ProjectTrack is a fully local Android application for tracking project progress. Its core structure is:
 

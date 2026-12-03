@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
@@ -88,6 +89,8 @@ object BackupJson {
                 description = item.requiredString("description", "data.json.projects[$index]"),
                 createdAt = item.requiredLong("createdAt", "data.json.projects[$index]"),
                 updatedAt = item.requiredLong("updatedAt", "data.json.projects[$index]"),
+                icon = item.optionalString("icon") ?: "folder",
+                color = item.optionalString("color") ?: "slate",
             )
         }
         val nodes = root.requiredArray("nodes", "data.json").mapIndexed { index, element ->
@@ -99,6 +102,7 @@ object BackupJson {
                 description = item.requiredString("description", "data.json.nodes[$index]"),
                 occurredAt = item.requiredLong("occurredAt", "data.json.nodes[$index]"),
                 createdAt = item.requiredLong("createdAt", "data.json.nodes[$index]"),
+                occurredAtManuallySet = item.optionalBoolean("occurredAtManuallySet") ?: true,
             )
         }
         val notes = root.requiredArray("notes", "data.json").mapIndexed { index, element ->
@@ -160,6 +164,8 @@ object BackupJson {
                             put("description", project.description)
                             put("createdAt", project.createdAt)
                             put("updatedAt", project.updatedAt)
+                            put("icon", project.icon)
+                            put("color", project.color)
                         },
                     )
                 }
@@ -177,6 +183,7 @@ object BackupJson {
                             put("description", node.description)
                             put("occurredAt", node.occurredAt)
                             put("createdAt", node.createdAt)
+                            put("occurredAtManuallySet", node.occurredAtManuallySet)
                         },
                     )
                 }
@@ -243,6 +250,27 @@ object BackupJson {
     private fun JsonObject.requiredArray(key: String, context: String): List<JsonElement> {
         val element = this[key] ?: throw BackupValidationException("$context 缺少字段 $key")
         return element as? JsonArray ?: throw BackupValidationException("$context 的字段 $key 必须是数组")
+    }
+
+    private fun JsonObject.optionalString(key: String): String? {
+        if (!containsKey(key)) return null
+        val element = this[key]
+        if (element is JsonNull) return null
+        val primitive = element as? JsonPrimitive
+            ?: throw BackupValidationException("字段 $key 必须是字符串")
+        if (!primitive.isString) throw BackupValidationException("字段 $key 必须是字符串")
+        return primitive.content
+    }
+
+    private fun JsonObject.optionalBoolean(key: String): Boolean? {
+        if (!containsKey(key)) return null
+        val element = this[key]
+        if (element is JsonNull) return null
+        val primitive = element as? JsonPrimitive
+            ?: throw BackupValidationException("字段 $key 必须是布尔值")
+        if (primitive.isString) throw BackupValidationException("字段 $key 必须是布尔值")
+        return primitive.booleanOrNull
+            ?: throw BackupValidationException("字段 $key 必须是布尔值")
     }
 
     private fun JsonObject.requiredString(key: String, context: String): String {

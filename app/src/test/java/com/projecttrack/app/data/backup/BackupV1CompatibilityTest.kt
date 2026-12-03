@@ -39,7 +39,10 @@ class BackupV1CompatibilityTest {
         assertEquals(1, notes.size)
         assertEquals(1, files.size)
         assertEquals("v1 compatibility sample", projects.single().name)
+        assertEquals("folder", projects.single().icon)
+        assertEquals("slate", projects.single().color)
         assertEquals("Sample node", nodes.single().title)
+        assertEquals(true, nodes.single().occurredAtManuallySet)
         assertEquals("Synthetic v1 backup note", notes.single().content)
         assertEquals("sample.txt", files.single().displayName)
         assertEquals(projects.single().id, nodes.single().projectId)
@@ -70,12 +73,12 @@ class BackupV1CompatibilityTest {
     @Test
     fun databaseVersionNewerThanCurrentIsRejectedWithUpgradeGuidance() {
         val backup = simpleValidBackup()
-        val manifestJson = BackupJson.encodeManifest(backup.manifest.copy(databaseVersion = 2))
+        val manifestJson = BackupJson.encodeManifest(backup.manifest.copy(databaseVersion = 3))
         val error = try {
             BackupCompatibility.decode(
                 manifestJson = manifestJson,
                 dataJson = BackupJson.encodeData(backup.data),
-                currentDatabaseVersion = 1,
+                currentDatabaseVersion = 2,
             )
             null
         } catch (validation: BackupValidationException) {
@@ -86,5 +89,25 @@ class BackupV1CompatibilityTest {
             "应提示升级应用，实际：${error?.message}",
             error?.message?.contains("升级应用") == true,
         )
+    }
+
+    @Test
+    fun v2BackupPreservesVisualFieldsAndManualTimeFlag() {
+        val backup = simpleValidBackup()
+        val v2Data = backup.data.copy(
+            projects = backup.data.projects.map { it.copy(icon = "rocket_launch", color = "teal") },
+            nodes = backup.data.nodes.map { it.copy(occurredAtManuallySet = false) },
+        )
+        val decoded = BackupCompatibility.decode(
+            manifestJson = BackupJson.encodeManifest(backup.manifest.copy(databaseVersion = 2)),
+            dataJson = BackupJson.encodeData(v2Data),
+            currentDatabaseVersion = 2,
+        )
+
+        assertEquals("rocket_launch", decoded.data.projects.single().icon)
+        assertEquals("teal", decoded.data.projects.single().color)
+        assertEquals(false, decoded.data.nodes.first().occurredAtManuallySet)
+        assertEquals(backup.data.nodes.first().occurredAt, decoded.data.nodes.first().occurredAt)
+        assertEquals(backup.data.nodes.first().createdAt, decoded.data.nodes.first().createdAt)
     }
 }

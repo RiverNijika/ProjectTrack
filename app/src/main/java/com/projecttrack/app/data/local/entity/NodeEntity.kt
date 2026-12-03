@@ -1,5 +1,6 @@
 package com.projecttrack.app.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -27,4 +28,9 @@ data class NodeEntity(
     val description: String,
     val occurredAt: Long,
     val createdAt: Long,
+    /**
+     * 是否由用户明确手动指定 occurredAt。
+     * 为 false 时 occurredAt 不参与排序/当前状态计算；旧数据迁移后为 true。
+     */
+    @ColumnInfo(defaultValue = "0") val occurredAtManuallySet: Boolean = false,
 )

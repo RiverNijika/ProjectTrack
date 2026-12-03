@@ -189,6 +189,8 @@ class BackupImporter(
                     description = project.description,
                     createdAt = project.createdAt,
                     updatedAt = project.updatedAt,
+                    icon = project.icon,
+                    color = project.color,
                 ),
             )
             projectIdMap[project.id] = newId
@@ -205,6 +207,7 @@ class BackupImporter(
                     description = node.description,
                     occurredAt = node.occurredAt,
                     createdAt = node.createdAt,
+                    occurredAtManuallySet = node.occurredAtManuallySet,
                 ),
             )
             nodeIdMap[node.id] = newId

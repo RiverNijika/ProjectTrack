@@ -12,10 +12,15 @@ import com.projecttrack.app.data.local.entity.ProjectEntity
 import com.projecttrack.app.data.local.toModel
 import com.projecttrack.app.data.model.Note
 import com.projecttrack.app.data.model.NodeLabel
+import com.projecttrack.app.data.model.NodeTimeRules
 import com.projecttrack.app.data.model.ProgressNode
 import com.projecttrack.app.data.model.Project
+import com.projecttrack.app.data.model.ProjectColor
+import com.projecttrack.app.data.model.ProjectIcon
 import com.projecttrack.app.data.model.ProjectOption
 import com.projecttrack.app.data.model.ProjectSummary
+import com.projecttrack.app.data.model.ProjectVisualDefaults
+import com.projecttrack.app.data.preferences.NodeTimeBasis
 import com.projecttrack.app.domain.LatestNodeSelector
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -33,16 +38,18 @@ class ProjectRepository(
     private val mutationGuard: DataMutationGuard = DataMutationGuard(),
 ) {
 
-    fun observeProjectSummaries(): Flow<List<ProjectSummary>> =
+    fun observeProjectSummaries(
+        basis: NodeTimeBasis = NodeTimeBasis.CREATED,
+    ): Flow<List<ProjectSummary>> =
         combine(projectDao.observeAll(), nodeDao.observeAll()) { projects, nodes ->
             val nodesByProject = nodes.map { it.toModel() }.groupBy { it.projectId }
             projects.map { entity ->
                 val project = entity.toModel()
-                val latest = LatestNodeSelector.select(nodesByProject[project.id].orEmpty())
+                val latest = LatestNodeSelector.select(nodesByProject[project.id].orEmpty(), basis)
                 ProjectSummary(
                     project = project,
                     latestNodeTitle = latest?.title,
-                    latestNodeOccurredAt = latest?.occurredAt,
+                    latestNodeTime = latest?.let { NodeTimeRules.displayTime(it, basis) },
                 )
             }
         }
@@ -81,26 +88,44 @@ class ProjectRepository(
 
     suspend fun getProject(projectId: Long): Project? = projectDao.getById(projectId)?.toModel()
 
+    suspend fun nextProjectVisual(): com.projecttrack.app.data.model.ProjectVisual =
+        com.projecttrack.app.data.model.ProjectVisualDefaults.next(projectDao.getAll().size)
+
     suspend fun getNode(nodeId: Long): ProgressNode? = nodeDao.getById(nodeId)?.toModel()
 
     suspend fun getNote(noteId: Long): Note? = noteDao.getById(noteId)?.toModel()
 
-    suspend fun createProject(name: String, description: String): Long =
+    suspend fun createProject(
+        name: String,
+        description: String,
+        icon: ProjectIcon? = null,
+        color: ProjectColor? = null,
+    ): Long =
         mutationGuard.withMutation {
             transactions.run {
                 val now = clock()
+                val existingCount = projectDao.getAll().size
+                val defaultVisual = ProjectVisualDefaults.next(existingCount)
                 projectDao.insert(
                     ProjectEntity(
                         name = name.trim(),
                         description = description.trim(),
                         createdAt = now,
                         updatedAt = now,
+                        icon = (icon ?: defaultVisual.icon).storageId,
+                        color = (color ?: defaultVisual.color).storageId,
                     ),
                 )
             }
         }
 
-    suspend fun updateProject(projectId: Long, name: String, description: String) =
+    suspend fun updateProject(
+        projectId: Long,
+        name: String,
+        description: String,
+        icon: ProjectIcon? = null,
+        color: ProjectColor? = null,
+    ) =
         mutationGuard.withMutation {
             transactions.run {
                 val existing = projectDao.getById(projectId) ?: return@run
@@ -108,6 +133,8 @@ class ProjectRepository(
                     existing.copy(
                         name = name.trim(),
                         description = description.trim(),
+                        icon = (icon ?: ProjectIcon.fromStorage(existing.icon)).storageId,
+                        color = (color ?: ProjectColor.fromStorage(existing.color)).storageId,
                         updatedAt = clock(),
                     ),
                 )
@@ -129,6 +156,7 @@ class ProjectRepository(
         title: String,
         description: String,
         occurredAt: Long,
+        occurredAtManuallySet: Boolean = true,
     ): Long = mutationGuard.withMutation {
         transactions.run {
             val now = clock()
@@ -139,6 +167,7 @@ class ProjectRepository(
                     description = description.trim(),
                     occurredAt = occurredAt,
                     createdAt = now,
+                    occurredAtManuallySet = occurredAtManuallySet,
                 ),
             )
             projectDao.touch(projectId, now)
@@ -151,6 +180,7 @@ class ProjectRepository(
         title: String,
         description: String,
         occurredAt: Long,
+        occurredAtManuallySet: Boolean = true,
     ) = mutationGuard.withMutation {
         transactions.run {
             val existing = nodeDao.getById(nodeId) ?: return@run
@@ -159,6 +189,7 @@ class ProjectRepository(
                     title = title.trim(),
                     description = description.trim(),
                     occurredAt = occurredAt,
+                    occurredAtManuallySet = occurredAtManuallySet,
                 ),
             )
             projectDao.touch(existing.projectId, clock())

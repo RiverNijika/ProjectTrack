@@ -5,13 +5,17 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.projecttrack.app.data.file.FileImportManager
+import com.projecttrack.app.data.model.NodeTimeRules
 import com.projecttrack.app.data.model.FileRow
 import com.projecttrack.app.data.model.Note
 import com.projecttrack.app.data.model.ProgressNode
 import com.projecttrack.app.data.model.Project
+import com.projecttrack.app.data.preferences.AppPreferences
+import com.projecttrack.app.data.preferences.NodeTimeBasis
 import com.projecttrack.app.data.repository.FileRepository
 import com.projecttrack.app.data.repository.ProjectRepository
 import com.projecttrack.app.domain.LatestNodeSelector
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +32,7 @@ data class ProjectDetailUiState(
     val project: Project? = null,
     val nodes: List<ProgressNode> = emptyList(),
     val latestNode: ProgressNode? = null,
+    val timeBasis: NodeTimeBasis = NodeTimeBasis.DEFAULT,
     val notes: List<Note> = emptyList(),
     val files: List<FileRow> = emptyList(),
     val deleted: Boolean = false,
@@ -39,6 +44,7 @@ class ProjectDetailViewModel(
     private val repository: ProjectRepository,
     fileRepository: FileRepository,
     private val importManager: FileImportManager,
+    preferences: AppPreferences,
 ) : ViewModel() {
 
     private val projectId: Long = savedStateHandle.get<Long>("projectId") ?: 0L
@@ -56,12 +62,15 @@ class ProjectDetailViewModel(
                 repository.observeNodes(projectId),
                 repository.observeProjectNotes(projectId),
                 fileRepository.observeProjectFiles(projectId),
-            ) { project, nodes, notes, files ->
+                preferences.state,
+            ) { project, nodes, notes, files, appPreferences ->
+                val basis = appPreferences.timeBasis
                 ProjectDetailUiState(
                     isLoading = false,
                     project = project,
-                    nodes = nodes,
-                    latestNode = LatestNodeSelector.select(nodes),
+                    nodes = nodes.sortedWith(NodeTimeRules.comparator(basis).reversed()),
+                    latestNode = LatestNodeSelector.select(nodes, basis),
+                    timeBasis = basis,
                     notes = notes,
                     files = files,
                 )

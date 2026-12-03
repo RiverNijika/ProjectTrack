@@ -16,12 +16,8 @@ import org.junit.runner.RunWith
 /**
  * Room 迁移链基础设施。
  *
- * 当前 schema 为 v1，因此没有实际 Migration；本测试验证：
- * 1. 导出的 v1 schema 可由 MigrationTestHelper 读取；
- * 2. 用 ProjectTrackMigrations.ALL 打开旧 v1 数据库时不会走破坏性重建；
- * 3. 旧库中的行在打开后仍可读取。
- *
- * 未来新增 2、3... 版本时，在此加入逐级 `runMigrationsAndValidate` 和真实迁移数据断言。
+ * 当前 schema 为 v2：本测试从真实导出的 v1 schema 创建旧项目/节点/记录/文件，
+ * 执行 1→2 迁移，并验证数据关系、时间值和新视觉字段默认值。
  */
 @RunWith(AndroidJUnit4::class)
 class ProjectTrackMigrationTest {
@@ -47,17 +43,36 @@ class ProjectTrackMigrationTest {
     }
 
     @Test
-    fun v1SchemaOpensWithCurrentMigrationsAndPreservesData() = runBlocking {
+    fun v1ToV2MigrationPreservesRelationsAndTimesAndAddsVisualDefaults() = runBlocking {
         helper.createDatabase(databaseName, 1).use { database ->
             database.execSQL(
                 """
                 INSERT INTO projects (id, name, description, createdAt, updatedAt)
-                VALUES (1, 'v1 migration sample', 'synthetic', 100, 100)
+                VALUES (1, 'v1 migration sample', 'synthetic', 100, 110)
+                """.trimIndent(),
+            )
+            database.execSQL(
+                """
+                INSERT INTO nodes (id, projectId, title, description, occurredAt, createdAt)
+                VALUES (2, 1, 'v1 node', 'created before upgrade', 200, 150)
+                """.trimIndent(),
+            )
+            database.execSQL(
+                """
+                INSERT INTO notes (id, projectId, nodeId, content, createdAt, updatedAt)
+                VALUES (3, 1, 2, 'v1 note', 160, 160)
+                """.trimIndent(),
+            )
+            database.execSQL(
+                """
+                INSERT INTO files (id, projectId, nodeId, displayName, mimeType, extension,
+                    sizeBytes, category, relativePath, importedAt)
+                VALUES (4, 1, 2, 'v1.txt', 'text/plain', 'txt', 4, 'TEXT',
+                    'attachments/v1.txt', 170)
                 """.trimIndent(),
             )
         }
 
-        // 未来版本加入 Migration 后，MigrationTestHelper 会在这里执行并校验 schema。
         helper.runMigrationsAndValidate(
             databaseName,
             PROJECT_TRACK_DATABASE_VERSION,
@@ -74,9 +89,21 @@ class ProjectTrackMigrationTest {
             .addMigrations(*ProjectTrackMigrations.ALL)
             .build()
         try {
-            val projects = database.projectDao().getAll()
-            assertEquals(1, projects.size)
-            assertEquals("v1 migration sample", projects.single().name)
+            val project = database.projectDao().getAll().single()
+            assertEquals("v1 migration sample", project.name)
+            assertEquals("folder", project.icon)
+            assertEquals("slate", project.color)
+
+            val node = database.nodeDao().getAll().single()
+            assertEquals(200L, node.occurredAt)
+            assertEquals(150L, node.createdAt)
+            assertEquals("v1 node", node.title)
+            assertEquals(true, node.occurredAtManuallySet)
+
+            assertEquals(1, database.noteDao().getAll().size)
+            assertEquals(1, database.fileDao().getAll().size)
+            assertEquals(2L, database.noteDao().getAll().single().nodeId)
+            assertEquals(2L, database.fileDao().getAll().single().nodeId)
         } finally {
             database.close()
         }

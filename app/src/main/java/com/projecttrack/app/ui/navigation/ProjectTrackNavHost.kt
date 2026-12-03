@@ -16,6 +16,8 @@ import com.projecttrack.app.ui.preview.FilePreviewScreen
 import com.projecttrack.app.ui.projects.ProjectDetailScreen
 import com.projecttrack.app.ui.projects.ProjectEditScreen
 import com.projecttrack.app.ui.projects.ProjectListScreen
+import com.projecttrack.app.ui.settings.SettingsScreen
+import com.projecttrack.app.ui.status.RecordStatusScreen
 
 /** 应用内路由。 */
 object Routes {
@@ -33,6 +35,10 @@ object Routes {
     const val GLOBAL_FILES = "files"
 
     const val BACKUP = "backup"
+    const val SETTINGS = "settings"
+
+    const val RECORD_STATUS = "record_status/{projectId}"
+    fun recordStatus(projectId: Long): String = "record_status/$projectId"
 
     const val NODE_DETAIL = "nodes/{nodeId}"
     fun nodeDetail(nodeId: Long): String = "nodes/$nodeId"
@@ -67,6 +73,22 @@ fun ProjectTrackNavHost(
                 },
                 onOpenAllFiles = { navController.navigate(Routes.GLOBAL_FILES) },
                 onOpenBackup = { navController.navigate(Routes.BACKUP) },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+            )
+        }
+
+        composable(Routes.SETTINGS) {
+            SettingsScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable(
+            route = Routes.RECORD_STATUS,
+            arguments = listOf(navArgument("projectId") { type = NavType.LongType }),
+        ) { entry ->
+            val projectId = entry.arguments?.getLong("projectId") ?: 0L
+            RecordStatusScreen(
+                onBack = { navController.popBackStack() },
+                onSaved = { navController.popBackStack() },
             )
         }
 
@@ -97,7 +119,8 @@ fun ProjectTrackNavHost(
             ProjectDetailScreen(
                 onBack = { navController.popBackStack() },
                 onEditProject = { navController.navigate(Routes.projectEdit(projectId)) },
-                onAddNode = { navController.navigate(Routes.nodeEdit(projectId, null)) },
+                onAddNode = { navController.navigate(Routes.recordStatus(projectId)) },
+                onRecordStatus = { navController.navigate(Routes.recordStatus(projectId)) },
                 onOpenNode = { nodeId -> navController.navigate(Routes.nodeDetail(nodeId)) },
                 onEditNode = { nodeId -> navController.navigate(Routes.nodeEdit(projectId, nodeId)) },
                 onAddNote = { pid, nid -> navController.navigate(Routes.noteEdit(pid, nid, null)) },

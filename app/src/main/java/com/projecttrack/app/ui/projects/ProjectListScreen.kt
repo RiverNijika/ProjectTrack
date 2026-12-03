@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -38,6 +39,7 @@ import com.projecttrack.app.ui.AppViewModelProvider
 import com.projecttrack.app.ui.components.EmptyState
 import com.projecttrack.app.ui.components.ErrorState
 import com.projecttrack.app.ui.components.LoadingState
+import com.projecttrack.app.ui.components.ProjectVisualBadge
 import com.projecttrack.app.ui.util.Formatters
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,6 +49,7 @@ fun ProjectListScreen(
     onOpenProject: (Long) -> Unit,
     onOpenAllFiles: () -> Unit,
     onOpenBackup: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: ProjectListViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -67,6 +70,9 @@ fun ProjectListScreen(
                 actions = {
                     IconButton(onClick = onOpenAllFiles) {
                         Icon(Icons.Default.List, contentDescription = "全部文件")
+                    }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Default.Settings, contentDescription = "设置")
                     }
                 },
             )
@@ -102,6 +108,7 @@ fun ProjectListScreen(
                         items(items = uiState.projects, key = { it.project.id }) { summary ->
                             ProjectSummaryCard(
                                 summary = summary,
+                                timeBasis = uiState.timeBasis,
                                 onClick = { onOpenProject(summary.project.id) },
                             )
                         }
@@ -146,6 +153,7 @@ private fun BackupEntryCard(onClick: () -> Unit) {
 @Composable
 private fun ProjectSummaryCard(
     summary: ProjectSummary,
+    timeBasis: com.projecttrack.app.data.preferences.NodeTimeBasis,
     onClick: () -> Unit,
 ) {
     val project = summary.project
@@ -154,21 +162,27 @@ private fun ProjectSummaryCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = project.name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (project.description.isNotBlank()) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = project.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ProjectVisualBadge(project = project)
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = project.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (project.description.isNotBlank()) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = project.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
             Spacer(Modifier.height(10.dp))
             if (summary.latestNodeTitle == null) {
@@ -191,7 +205,7 @@ private fun ProjectSummaryCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    summary.latestNodeOccurredAt?.let {
+                    summary.latestNodeTime?.let {
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = Formatters.dateTime(it),

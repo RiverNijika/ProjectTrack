@@ -15,10 +15,10 @@ data class NodeWithProjectRow(
 
 @Dao
 interface NodeDao {
-    @Query("SELECT * FROM nodes WHERE projectId = :projectId ORDER BY occurredAt DESC, createdAt DESC, id DESC")
+    @Query("SELECT * FROM nodes WHERE projectId = :projectId ORDER BY createdAt DESC, id DESC")
     fun observeByProject(projectId: Long): Flow<List<NodeEntity>>
 
-    @Query("SELECT * FROM nodes ORDER BY occurredAt DESC, createdAt DESC, id DESC")
+    @Query("SELECT * FROM nodes ORDER BY createdAt DESC, id DESC")
     fun observeAll(): Flow<List<NodeEntity>>
 
     @Query("SELECT * FROM nodes WHERE id = :nodeId")
@@ -42,7 +42,7 @@ interface NodeDao {
     @Query(
         "SELECT n.*, p.name AS projectName FROM nodes n " +
             "INNER JOIN projects p ON p.id = n.projectId " +
-            "ORDER BY p.name COLLATE NOCASE ASC, n.occurredAt DESC, n.id DESC",
+            "ORDER BY p.name COLLATE NOCASE ASC, n.createdAt DESC, n.id DESC",
     )
     fun observeAllWithProjectName(): Flow<List<NodeWithProjectRow>>
 }

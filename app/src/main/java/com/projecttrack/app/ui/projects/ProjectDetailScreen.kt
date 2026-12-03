@@ -53,14 +53,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.projecttrack.app.data.model.FileRow
 import com.projecttrack.app.data.model.Note
+import com.projecttrack.app.data.model.NodeTimeRules
 import com.projecttrack.app.data.model.ProgressNode
 import com.projecttrack.app.data.model.Project
+import com.projecttrack.app.data.preferences.NodeTimeBasis
 import com.projecttrack.app.ui.AppViewModelProvider
 import com.projecttrack.app.ui.components.ConfirmDialog
 import com.projecttrack.app.ui.components.EmptyState
 import com.projecttrack.app.ui.components.ErrorState
 import com.projecttrack.app.ui.components.FileRowCard
 import com.projecttrack.app.ui.components.LoadingState
+import com.projecttrack.app.ui.components.ProjectVisualBadge
 import com.projecttrack.app.ui.components.rememberFileExternalOpener
 import com.projecttrack.app.ui.util.Formatters
 
@@ -72,6 +75,7 @@ fun ProjectDetailScreen(
     onBack: () -> Unit,
     onEditProject: () -> Unit,
     onAddNode: () -> Unit,
+    onRecordStatus: () -> Unit,
     onOpenNode: (Long) -> Unit,
     onEditNode: (Long) -> Unit,
     onAddNote: (projectId: Long, nodeId: Long?) -> Unit,
@@ -167,21 +171,10 @@ fun ProjectDetailScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             if (uiState.project != null) {
-                val (label, icon) = when (selectedTab) {
-                    0 -> "添加节点" to Icons.Default.Add
-                    1 -> "添加记录" to Icons.Default.Add
-                    else -> "导入文件" to Icons.Default.Add
-                }
                 ExtendedFloatingActionButton(
-                    onClick = {
-                        when (selectedTab) {
-                            0 -> onAddNode()
-                            1 -> uiState.project?.let { project -> onAddNote(project.id, null) }
-                            else -> importLauncher.launch(arrayOf("*/*"))
-                        }
-                    },
-                    icon = { Icon(icon, contentDescription = label) },
-                    text = { Text(label) },
+                    onClick = onRecordStatus,
+                    icon = { Icon(Icons.Default.Add, contentDescription = "记录当前情况") },
+                    text = { Text("记录当前情况") },
                 )
             }
         },
@@ -207,6 +200,7 @@ fun ProjectDetailScreen(
                     ProjectHeader(
                         project = project,
                         latestNode = uiState.latestNode,
+                        timeBasis = uiState.timeBasis,
                     )
                     TabRow(selectedTabIndex = selectedTab) {
                         TAB_TITLES.forEachIndexed { index, title ->
@@ -221,6 +215,7 @@ fun ProjectDetailScreen(
                         when (selectedTab) {
                             0 -> TimelineTab(
                                 nodes = uiState.nodes,
+                                timeBasis = uiState.timeBasis,
                                 onOpenNode = onOpenNode,
                                 onEditNode = onEditNode,
                                 onDeleteNode = { nodeToDelete = it },
@@ -292,16 +287,23 @@ fun ProjectDetailScreen(
 private fun ProjectHeader(
     project: Project,
     latestNode: ProgressNode?,
+    timeBasis: NodeTimeBasis,
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-        if (project.description.isNotBlank()) {
-            Text(
-                text = project.description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ProjectVisualBadge(project = project)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                if (project.description.isNotBlank()) {
+                    Text(
+                        text = project.description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
+        Spacer(Modifier.height(8.dp))
         Surface(
             color = MaterialTheme.colorScheme.primaryContainer,
             shape = MaterialTheme.shapes.medium,
@@ -328,7 +330,7 @@ private fun ProjectHeader(
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = Formatters.dateTime(latestNode.occurredAt),
+                        text = "${timeBasisLabel(latestNode, timeBasis)}：${Formatters.dateTime(NodeTimeRules.displayTime(latestNode, timeBasis))}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
@@ -344,9 +346,13 @@ private fun ProjectHeader(
     }
 }
 
+private fun timeBasisLabel(node: ProgressNode, basis: NodeTimeBasis): String =
+    if (basis == NodeTimeBasis.MANUAL && node.occurredAtManuallySet) "手动时间" else "创建时间"
+
 @Composable
 private fun TimelineTab(
     nodes: List<ProgressNode>,
+    timeBasis: NodeTimeBasis,
     onOpenNode: (Long) -> Unit,
     onEditNode: (Long) -> Unit,
     onDeleteNode: (ProgressNode) -> Unit,
@@ -355,8 +361,8 @@ private fun TimelineTab(
     if (nodes.isEmpty()) {
         EmptyState(
             title = "还没有进度节点",
-            description = "随时添加一个进度节点，写下当前发生了什么。节点标题由你决定，可以是进展、暂停、阻塞或任何情况。",
-            actionLabel = "添加节点",
+            description = "记录第一次当前情况；可以写标题、说明，并选择是否关联文件。",
+            actionLabel = "记录第一次情况",
             onAction = onAddNode,
         )
     } else {
@@ -368,6 +374,7 @@ private fun TimelineTab(
             items(items = nodes, key = { it.id }) { node ->
                 NodeCard(
                     node = node,
+                    timeBasis = timeBasis,
                     onClick = { onOpenNode(node.id) },
                     onEdit = { onEditNode(node.id) },
                     onDelete = { onDeleteNode(node) },
@@ -380,6 +387,7 @@ private fun TimelineTab(
 @Composable
 private fun NodeCard(
     node: ProgressNode,
+    timeBasis: NodeTimeBasis,
     onClick: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -400,7 +408,7 @@ private fun NodeCard(
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = "发生时间：${Formatters.dateTime(node.occurredAt)}",
+                        text = "${timeBasisLabel(node, timeBasis)}：${Formatters.dateTime(NodeTimeRules.displayTime(node, timeBasis))}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )

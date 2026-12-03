@@ -6,6 +6,8 @@
 >
 > 当前版本为 `versionCode = 2`、`versionName = 0.2.0`。正式签名 APK/AAB 已生成并通过校验，随 `v0.2.0` Tag 和 GitHub Release 发布。
 
+> **当前开发线：0.3.0（versionCode 3）开发候选，未发布。** 新增三主题、项目图标/颜色、统一“记录当前情况”、节点时间规则、Room 1→2 与 v1/v2 备份兼容；尚未签名、未 Tag、未上传。0.2.0 仍是正式稳定版，详见 [RELEASE_NOTES_0.3.0.md](RELEASE_NOTES_0.3.0.md)。
+
 ## 1. 当前正式版本
 
 | 项目 | 值 |
@@ -139,6 +141,8 @@ gradlew.bat :app:bundleRelease
 > **Status: 0.2.0 stable release. Production signing, in-place upgrade verification, and device acceptance are complete.**
 >
 > Current version: `versionCode = 2`, `versionName = 0.2.0`. The production-signed APK/AAB has been generated and verified and is distributed through the `v0.2.0` tag and GitHub Release.
+
+> **Current development line: 0.3.0 (versionCode 3) development candidate, unreleased.** It adds three themes, project icons/colors, unified “Record current status,” node time rules, Room 1→2, and v1/v2 backup compatibility. It is unsigned, untagged, and unuploaded. 0.2.0 remains the stable release; see [RELEASE_NOTES_0.3.0.md](RELEASE_NOTES_0.3.0.md).
 
 ## 1. Current stable version
 

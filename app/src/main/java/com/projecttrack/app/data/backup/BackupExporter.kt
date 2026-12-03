@@ -191,6 +191,8 @@ class BackupExporter(
                         description = project.description,
                         createdAt = project.createdAt,
                         updatedAt = project.updatedAt,
+                        icon = project.icon,
+                        color = project.color,
                     )
                 },
                 nodes = nodes.map { node ->
@@ -201,6 +203,7 @@ class BackupExporter(
                         description = node.description,
                         occurredAt = node.occurredAt,
                         createdAt = node.createdAt,
+                        occurredAtManuallySet = node.occurredAtManuallySet,
                     )
                 },
                 notes = notes.map { note ->

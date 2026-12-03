@@ -56,6 +56,7 @@ internal fun createFixture(root: File): BackupFixture {
 internal fun createExporter(
     fixture: BackupFixture,
     limits: BackupExportLimits = BackupExportLimits(),
+    databaseVersion: Int = SAMPLE_DATABASE_VERSION,
 ): BackupExporter = BackupExporter(
     projectDao = fixture.projectDao,
     nodeDao = fixture.nodeDao,
@@ -65,7 +66,7 @@ internal fun createExporter(
     mutationGuard = fixture.guard,
     appVersionName = SAMPLE_APP_VERSION_NAME,
     appVersionCode = SAMPLE_APP_VERSION_CODE,
-    databaseVersion = SAMPLE_DATABASE_VERSION,
+    databaseVersion = databaseVersion,
     limits = limits,
     clock = { 9_000L },
 )
@@ -74,6 +75,7 @@ internal fun createImporter(
     fixture: BackupFixture,
     cacheRoot: File,
     transactionRunner: TransactionRunner = PassthroughTransactionRunner(),
+    databaseVersion: Int = SAMPLE_DATABASE_VERSION,
 ): BackupImporter = BackupImporter(
     projectDao = fixture.projectDao,
     nodeDao = fixture.nodeDao,
@@ -83,7 +85,7 @@ internal fun createImporter(
     transactions = transactionRunner,
     mutationGuard = fixture.guard,
     cacheRoot = cacheRoot,
-    databaseVersion = SAMPLE_DATABASE_VERSION,
+    databaseVersion = databaseVersion,
     clock = { 20_000L },
 )
 

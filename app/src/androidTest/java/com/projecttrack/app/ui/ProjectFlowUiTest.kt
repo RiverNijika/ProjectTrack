@@ -92,8 +92,9 @@ class ProjectFlowUiTest {
         waitForText(projectName)
 
         composeRule.onNodeWithText(projectName).performClick()
-        waitForText("添加节点")
-        composeRule.onAllNodesWithText("添加节点").onFirst().performClick()
+        waitForText("记录第一次情况")
+        composeRule.onNodeWithText("记录第一次情况").performClick()
+        waitForText("当前情况说明")
         composeRule.waitUntil(15_000) {
             composeRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size >= 2
         }

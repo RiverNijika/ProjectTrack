@@ -15,7 +15,7 @@ import com.projecttrack.app.data.local.entity.NodeEntity
 import com.projecttrack.app.data.local.entity.ProjectEntity
 
 /** 当前 Room schema 版本；备份 manifest 与数据库版本均引用它。 */
-const val PROJECT_TRACK_DATABASE_VERSION = 1
+const val PROJECT_TRACK_DATABASE_VERSION = 2
 
 @Database(
     entities = [

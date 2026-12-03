@@ -173,7 +173,11 @@ fun NodeDetailScreen(
                     Card(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
-                                text = "发生时间：${Formatters.dateTime(node.occurredAt)}",
+                                text = if (node.occurredAtManuallySet) {
+                                    "手动指定时间：${Formatters.dateTime(node.occurredAt)}"
+                                } else {
+                                    "手动指定时间：未指定"
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.primary,
                             )

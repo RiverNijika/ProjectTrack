@@ -3,6 +3,8 @@ package com.projecttrack.app.ui.projects
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.projecttrack.app.data.model.ProjectColor
+import com.projecttrack.app.data.model.ProjectIcon
 import com.projecttrack.app.data.repository.ProjectRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,9 +17,12 @@ data class ProjectEditUiState(
     val isLoading: Boolean = false,
     val name: String = "",
     val description: String = "",
+    val icon: ProjectIcon = ProjectIcon.DEFAULT,
+    val color: ProjectColor = ProjectColor.DEFAULT,
     val nameError: String? = null,
     val isSaving: Boolean = false,
     val saved: Boolean = false,
+    val hasUnsavedChanges: Boolean = false,
     val saveError: String? = null,
     val loadError: String? = null,
 )
@@ -46,6 +51,8 @@ class ProjectEditViewModel(
                                     isLoading = false,
                                     name = project.name,
                                     description = project.description,
+                                    icon = project.icon,
+                                    color = project.color,
                                 )
                             }
                         }
@@ -56,15 +63,32 @@ class ProjectEditViewModel(
                         }
                     }
             }
+        } else {
+            viewModelScope.launch {
+                runCatching { repository.nextProjectVisual() }
+                    .onSuccess { visual ->
+                        _uiState.update { it.copy(icon = visual.icon, color = visual.color) }
+                    }
+            }
         }
     }
 
     fun onNameChange(value: String) {
-        _uiState.update { it.copy(name = value, nameError = null, saveError = null) }
+        _uiState.update {
+            it.copy(name = value, nameError = null, saveError = null, hasUnsavedChanges = true)
+        }
     }
 
     fun onDescriptionChange(value: String) {
-        _uiState.update { it.copy(description = value, saveError = null) }
+        _uiState.update { it.copy(description = value, saveError = null, hasUnsavedChanges = true) }
+    }
+
+    fun onIconChange(value: ProjectIcon) {
+        _uiState.update { it.copy(icon = value, saveError = null, hasUnsavedChanges = true) }
+    }
+
+    fun onColorChange(value: ProjectColor) {
+        _uiState.update { it.copy(color = value, saveError = null, hasUnsavedChanges = true) }
     }
 
     fun save() {
@@ -79,9 +103,20 @@ class ProjectEditViewModel(
         viewModelScope.launch {
             runCatching {
                 if (projectId > 0) {
-                    repository.updateProject(projectId, trimmedName, snapshot.description)
+                    repository.updateProject(
+                        projectId = projectId,
+                        name = trimmedName,
+                        description = snapshot.description,
+                        icon = snapshot.icon,
+                        color = snapshot.color,
+                    )
                 } else {
-                    repository.createProject(trimmedName, snapshot.description)
+                    repository.createProject(
+                        name = trimmedName,
+                        description = snapshot.description,
+                        icon = snapshot.icon,
+                        color = snapshot.color,
+                    )
                 }
             }.onSuccess {
                 _uiState.update { it.copy(isSaving = false, saved = true) }

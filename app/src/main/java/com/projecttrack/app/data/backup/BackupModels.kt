@@ -57,6 +57,9 @@ data class BackupProject(
     val description: String,
     val createdAt: Long,
     val updatedAt: Long,
+    /** format v1 旧备份没有视觉字段；可选字段使用应用默认值。 */
+    val icon: String = "folder",
+    val color: String = "slate",
 )
 
 data class BackupNode(
@@ -66,6 +69,8 @@ data class BackupNode(
     val description: String,
     val occurredAt: Long,
     val createdAt: Long,
+    /** v1 旧备份把 occurredAt 视为用户可编辑历史时间；v2 明确记录是否手动指定。 */
+    val occurredAtManuallySet: Boolean = true,
 )
 
 data class BackupNote(

@@ -6,6 +6,10 @@ import com.projecttrack.app.data.local.entity.NoteEntity
 import com.projecttrack.app.data.local.entity.NodeEntity
 import com.projecttrack.app.data.local.entity.ProjectEntity
 import com.projecttrack.app.data.model.FileCategory
+import com.projecttrack.app.data.model.ImportFileMeta
+import com.projecttrack.app.data.model.ProjectColor
+import com.projecttrack.app.data.model.ProjectIcon
+import com.projecttrack.app.data.preferences.NodeTimeBasis
 import com.projecttrack.app.testutil.FakeFileDao
 import com.projecttrack.app.testutil.FakeNodeDao
 import com.projecttrack.app.testutil.FakeNoteDao
@@ -21,6 +25,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayInputStream
 
 class ProjectRepositoryTest {
 
@@ -143,7 +148,7 @@ class ProjectRepositoryTest {
         val summaries = repository.observeProjectSummaries().first()
         val projectOne = summaries.first { it.project.id == 1L }
         assertEquals("最新节点", projectOne.latestNodeTitle)
-        assertEquals(300L, projectOne.latestNodeOccurredAt)
+        assertEquals(300L, projectOne.latestNodeTime)
 
         val projectTwo = summaries.first { it.project.id == 2L }
         assertNull("没有节点时不应有当前状态", projectTwo.latestNodeTitle)
@@ -182,5 +187,166 @@ class ProjectRepositoryTest {
         assertEquals("新名称", project?.name)
         assertEquals("新简介", project?.description)
         assertEquals(5000L, project?.updatedAt)
+        assertEquals("folder", project?.icon)
+        assertEquals("slate", project?.color)
+    }
+
+    @Test
+    fun newProjectsReceiveStableButVariedVisualDefaults() = runBlocking {
+        val first = repository.createProject("项目一", "")
+        val second = repository.createProject("项目二", "")
+
+        val firstEntity = projectDao.getById(first)!!
+        val secondEntity = projectDao.getById(second)!!
+        assertEquals("flag", firstEntity.icon)
+        assertEquals("blue", firstEntity.color)
+        assertEquals("rocket_launch", secondEntity.icon)
+        assertEquals("teal", secondEntity.color)
+
+        repository.updateProject(first, "改名项目一", "说明")
+        val renamed = projectDao.getById(first)!!
+        assertEquals("flag", renamed.icon)
+        assertEquals("blue", renamed.color)
+    }
+
+    @Test
+    fun editingNodeContentNeverChangesCreatedAtOrOccurredAt() = runBlocking {
+        val nodeId = repository.createNode(
+            projectId = 1L,
+            title = "原始标题",
+            description = "原始说明",
+            occurredAt = 300L,
+            occurredAtManuallySet = true,
+        )
+        val before = nodeDao.getById(nodeId)!!
+
+        repository.updateNode(
+            nodeId = nodeId,
+            title = "新标题",
+            description = "新说明",
+            occurredAt = before.occurredAt,
+            occurredAtManuallySet = before.occurredAtManuallySet,
+        )
+
+        val after = nodeDao.getById(nodeId)!!
+        assertEquals(5000L, after.createdAt)
+        assertEquals(300L, after.occurredAt)
+        assertEquals(true, after.occurredAtManuallySet)
+        assertEquals("新标题", after.title)
+        assertEquals("新说明", after.description)
+    }
+
+    @Test
+    fun manualTimeEditChangesOnlyOccurredAtNotCreatedAt() = runBlocking {
+        val nodeId = repository.createNode(
+            projectId = 1L,
+            title = "节点",
+            description = "",
+            occurredAt = 300L,
+            occurredAtManuallySet = true,
+        )
+        val before = nodeDao.getById(nodeId)!!
+
+        repository.updateNode(
+            nodeId = nodeId,
+            title = before.title,
+            description = before.description,
+            occurredAt = 800L,
+            occurredAtManuallySet = true,
+        )
+
+        val after = nodeDao.getById(nodeId)!!
+        assertEquals(5000L, after.createdAt)
+        assertEquals(800L, after.occurredAt)
+    }
+
+    @Test
+    fun addingNoteDoesNotMutateNodeTimes() = runBlocking {
+        val nodeId = repository.createNode(
+            projectId = 1L,
+            title = "节点",
+            description = "",
+            occurredAt = 300L,
+            occurredAtManuallySet = true,
+        )
+        val before = nodeDao.getById(nodeId)!!
+
+        repository.createNote(projectId = 1L, nodeId = nodeId, content = "关联记录")
+
+        val after = nodeDao.getById(nodeId)!!
+        assertEquals(before.createdAt, after.createdAt)
+        assertEquals(before.occurredAt, after.occurredAt)
+        assertEquals(before.occurredAtManuallySet, after.occurredAtManuallySet)
+    }
+
+    @Test
+    fun importingFileDoesNotMutateNodeTimes() = runBlocking {
+        val nodeId = repository.createNode(
+            projectId = 1L,
+            title = "节点",
+            description = "",
+            occurredAt = 300L,
+            occurredAtManuallySet = true,
+        )
+        val before = nodeDao.getById(nodeId)!!
+        val fileRepository = FileRepository(
+            fileDao = fileDao,
+            projectDao = projectDao,
+            nodeDao = nodeDao,
+            storage = FileStorage(tempFolder.newFolder("file-association")),
+            transactions = passthroughTransactions,
+            clock = { 5000L },
+        )
+
+        val result = fileRepository.importFile(
+            projectId = 1L,
+            nodeId = nodeId,
+            meta = ImportFileMeta(
+                displayName = "association.txt",
+                mimeType = "text/plain",
+                extension = "txt",
+                sizeHint = 3L,
+            ),
+            openStream = { ByteArrayInputStream("abc".toByteArray()) },
+        )
+        assertTrue(result is com.projecttrack.app.data.file.FileImporter.Result.Success)
+
+        val after = nodeDao.getById(nodeId)!!
+        assertEquals(before.createdAt, after.createdAt)
+        assertEquals(before.occurredAt, after.occurredAt)
+        assertEquals(before.occurredAtManuallySet, after.occurredAtManuallySet)
+        assertEquals(nodeId, fileDao.files.value.single().nodeId)
+    }
+
+    @Test
+    fun summariesUseCreationTimeByDefaultAndManualTimeWhenSelected() = runBlocking {
+        nodeDao.nodes.value += NodeEntity(
+            id = 30L,
+            projectId = 1L,
+            title = "创建较晚但手动时间较早",
+            description = "",
+            occurredAt = 100L,
+            createdAt = 700L,
+            occurredAtManuallySet = true,
+        )
+        nodeDao.nodes.value += NodeEntity(
+            id = 31L,
+            projectId = 1L,
+            title = "创建较早但手动时间较晚",
+            description = "",
+            occurredAt = 900L,
+            createdAt = 400L,
+            occurredAtManuallySet = true,
+        )
+
+        val byCreated = repository.observeProjectSummaries(NodeTimeBasis.CREATED).first()
+            .first { it.project.id == 1L }
+        assertEquals("创建较晚但手动时间较早", byCreated.latestNodeTitle)
+        assertEquals(700L, byCreated.latestNodeTime)
+
+        val byManual = repository.observeProjectSummaries(NodeTimeBasis.MANUAL).first()
+            .first { it.project.id == 1L }
+        assertEquals("创建较早但手动时间较晚", byManual.latestNodeTitle)
+        assertEquals(900L, byManual.latestNodeTime)
     }
 }

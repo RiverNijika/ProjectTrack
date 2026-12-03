@@ -1,5 +1,6 @@
 package com.projecttrack.app.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -10,4 +11,6 @@ data class ProjectEntity(
     val description: String,
     val createdAt: Long,
     val updatedAt: Long,
+    @ColumnInfo(defaultValue = "folder") val icon: String = "folder",
+    @ColumnInfo(defaultValue = "slate") val color: String = "slate",
 )

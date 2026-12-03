@@ -7,6 +7,8 @@ import com.projecttrack.app.data.local.entity.ProjectEntity
 import com.projecttrack.app.data.model.Note
 import com.projecttrack.app.data.model.ProgressNode
 import com.projecttrack.app.data.model.Project
+import com.projecttrack.app.data.model.ProjectColor
+import com.projecttrack.app.data.model.ProjectIcon
 import com.projecttrack.app.data.model.StoredFile
 
 fun ProjectEntity.toModel(): Project = Project(
@@ -15,6 +17,8 @@ fun ProjectEntity.toModel(): Project = Project(
     description = description,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    icon = ProjectIcon.fromStorage(icon),
+    color = ProjectColor.fromStorage(color),
 )
 
 fun NodeEntity.toModel(): ProgressNode = ProgressNode(
@@ -24,6 +28,7 @@ fun NodeEntity.toModel(): ProgressNode = ProgressNode(
     description = description,
     occurredAt = occurredAt,
     createdAt = createdAt,
+    occurredAtManuallySet = occurredAtManuallySet,
 )
 
 fun NoteEntity.toModel(): Note = Note(

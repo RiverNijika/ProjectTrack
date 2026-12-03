@@ -7,9 +7,10 @@ package com.projecttrack.app.data.backup
  * - `databaseVersion` 描述备份生成时的 Room schema；reader 负责把旧 schema 的 DTO
  *   映射到当前业务模型，而不是简单地要求它等于当前 Room 版本。
  *
- * 当前只发布 format v1 / database v1。未来 Room 升级时，必须在 [BackupV1Reader]
- * 中补充 v1 数据到当前业务模型的映射，并新增相应迁移测试；不能通过改写旧备份中的
- * databaseVersion 或跳过字段/关系/SHA-256 校验来伪造兼容。
+ * 当前支持 format v1、database v1/v2：
+ * - v1 备份没有项目视觉字段，使用默认图标/颜色；旧节点的 occurredAt 视为历史手动时间。
+ * - v2 备份保留用户选择的图标、颜色和节点手动时间标志。
+ * - 未知未来 databaseVersion 明确拒绝并提示升级，不修改现有数据。
  */
 internal data class DecodedBackup(
     val manifest: BackupManifest,
@@ -30,9 +31,8 @@ internal object BackupCompatibility {
                 "不支持的备份格式版本：${manifest.formatVersion}（当前支持版本 ${BackupFormat.FORMAT_VERSION}），请升级应用后再恢复",
             )
         }
-        val reader: BackupDataReader = when (manifest.formatVersion) {
-            1 -> BackupV1Reader
-            else -> throw BackupValidationException(
+        if (manifest.formatVersion < BackupFormat.FORMAT_VERSION) {
+            throw BackupValidationException(
                 "不支持的备份格式版本：${manifest.formatVersion}（当前支持版本 ${BackupFormat.FORMAT_VERSION}）",
             )
         }
@@ -40,6 +40,13 @@ internal object BackupCompatibility {
             throw BackupValidationException(
                 "备份数据库版本 ${manifest.databaseVersion} 高于当前应用支持的数据库版本 " +
                     "$currentDatabaseVersion，请升级应用后再恢复；现有数据未被修改",
+            )
+        }
+        val reader: BackupDataReader = when (manifest.databaseVersion) {
+            1 -> BackupV1Reader
+            2 -> BackupV2Reader
+            else -> throw BackupValidationException(
+                "当前应用不支持从数据库版本 ${manifest.databaseVersion} 的备份恢复",
             )
         }
         if (!reader.supportsDatabaseVersion(manifest.databaseVersion)) {
@@ -64,10 +71,7 @@ private interface BackupDataReader {
     ): BackupData
 }
 
-/**
- * 固定 v1 读取器。v1 备份的 DTO 与当前业务模型一致，因此这里是恒等映射；
- * 未来 Room 升级时在此加入显式字段映射，并保留对所有仍支持 source 版本的测试。
- */
+/** v1 数据库备份：新增字段使用安全默认值，旧 occurredAt 作为历史手动时间保留。 */
 private object BackupV1Reader : BackupDataReader {
     override fun supportsDatabaseVersion(version: Int): Boolean = version == 1
 
@@ -75,8 +79,23 @@ private object BackupV1Reader : BackupDataReader {
         data: BackupData,
         sourceDatabaseVersion: Int,
         currentDatabaseVersion: Int,
-    ): BackupData {
-        // 这里不能静默丢弃字段：未来 schema 变化时逐字段映射，保持关系与附件元数据完整。
-        return data
-    }
+    ): BackupData = data.copy(
+        projects = data.projects.map { project ->
+            project.copy(icon = "folder", color = "slate")
+        },
+        nodes = data.nodes.map { node ->
+            node.copy(occurredAtManuallySet = true)
+        },
+    )
+}
+
+/** v2 数据库备份：项目视觉字段和节点手动时间标志按备份内容保留。 */
+private object BackupV2Reader : BackupDataReader {
+    override fun supportsDatabaseVersion(version: Int): Boolean = version == 2
+
+    override fun mapToCurrent(
+        data: BackupData,
+        sourceDatabaseVersion: Int,
+        currentDatabaseVersion: Int,
+    ): BackupData = data
 }

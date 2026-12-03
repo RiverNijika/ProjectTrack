@@ -11,6 +11,7 @@ import com.projecttrack.app.data.file.FileOpener
 import com.projecttrack.app.data.file.FileStorage
 import com.projecttrack.app.data.local.PROJECT_TRACK_DATABASE_VERSION
 import com.projecttrack.app.data.local.ProjectTrackDatabase
+import com.projecttrack.app.data.preferences.AppPreferences
 import com.projecttrack.app.data.repository.FileRepository
 import com.projecttrack.app.data.repository.ProjectRepository
 import com.projecttrack.app.data.repository.RoomTransactionRunner
@@ -32,6 +33,8 @@ class AppContainer(context: Context) {
 
     /** 所有会修改项目数据的操作共享同一把锁，备份/恢复期间阻止并发修改。 */
     val mutationGuard = DataMutationGuard()
+
+    val preferences = AppPreferences(appContext)
 
     val storage: FileStorage = FileStorage(appContext.filesDir).also { it.ensureDirectories() }
 

@@ -16,9 +16,12 @@ data class NodeEditUiState(
     val title: String = "",
     val description: String = "",
     val occurredAt: Long = System.currentTimeMillis(),
+    val occurredAtManuallySet: Boolean = false,
+    val createdAt: Long? = null,
     val titleError: String? = null,
     val isSaving: Boolean = false,
     val saved: Boolean = false,
+    val hasUnsavedChanges: Boolean = false,
     val saveError: String? = null,
     val loadError: String? = null,
 )
@@ -53,6 +56,8 @@ class NodeEditViewModel(
                                     title = node.title,
                                     description = node.description,
                                     occurredAt = node.occurredAt,
+                                    occurredAtManuallySet = node.occurredAtManuallySet,
+                                    createdAt = node.createdAt,
                                 )
                             }
                         }
@@ -67,15 +72,29 @@ class NodeEditViewModel(
     }
 
     fun onTitleChange(value: String) {
-        _uiState.update { it.copy(title = value, titleError = null, saveError = null) }
+        _uiState.update {
+            it.copy(title = value, titleError = null, saveError = null, hasUnsavedChanges = true)
+        }
     }
 
     fun onDescriptionChange(value: String) {
-        _uiState.update { it.copy(description = value, saveError = null) }
+        _uiState.update { it.copy(description = value, saveError = null, hasUnsavedChanges = true) }
     }
 
     fun onOccurredAtChange(value: Long) {
-        _uiState.update { it.copy(occurredAt = value, saveError = null) }
+        _uiState.update {
+            it.copy(occurredAt = value, saveError = null, hasUnsavedChanges = true)
+        }
+    }
+
+    fun onOccurredAtManuallySetChange(value: Boolean) {
+        _uiState.update {
+            it.copy(
+                occurredAtManuallySet = value,
+                saveError = null,
+                hasUnsavedChanges = true,
+            )
+        }
     }
 
     fun save() {
@@ -94,6 +113,7 @@ class NodeEditViewModel(
                         title = snapshot.title,
                         description = snapshot.description,
                         occurredAt = snapshot.occurredAt,
+                        occurredAtManuallySet = snapshot.occurredAtManuallySet,
                     )
                 } else {
                     require(projectId > 0) { "缺少所属项目" }
@@ -102,6 +122,7 @@ class NodeEditViewModel(
                         title = snapshot.title,
                         description = snapshot.description,
                         occurredAt = snapshot.occurredAt,
+                        occurredAtManuallySet = snapshot.occurredAtManuallySet,
                     )
                 }
             }.onSuccess {
