@@ -138,6 +138,7 @@ class FakeFileDao : FileDao {
     var projectNames: Map<Long, String> = emptyMap()
     var nodeTitles: Map<Long, String> = emptyMap()
     var failOnInsert: Boolean = false
+    var failOnDelete: Boolean = false
 
     override fun observeAll(): Flow<List<FileWithNameRow>> =
         files.map { list -> list.map { it.toRow() } }
@@ -166,6 +167,7 @@ class FakeFileDao : FileDao {
     }
 
     override suspend fun deleteById(fileId: Long) {
+        if (failOnDelete) throw IOException("模拟数据库删除失败")
         files.value = files.value.filterNot { it.id == fileId }
     }
 

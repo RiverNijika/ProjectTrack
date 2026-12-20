@@ -13,6 +13,7 @@ import com.projecttrack.app.data.model.FileCategory
 import com.projecttrack.app.data.model.FileRow
 import com.projecttrack.app.data.model.ImportFileMeta
 import com.projecttrack.app.data.model.StoredFile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
@@ -61,19 +62,32 @@ class FileRepository(
     }
 
     /**
-     * 删除文件：先删除磁盘副本，成功后再删除数据库记录；文件已经不存在时直接清理记录。
+     * 删除文件：先提交数据库删除，再清理磁盘副本。
+     *
+     * 这样数据库事务失败时不会留下“记录存在但副本已丢失”；如果物理删除失败，
+     * 记录已移除，孤立副本会由启动维护任务在满足年龄阈值后清理，重试删除不会再影响数据一致性。
      */
     suspend fun deleteFile(fileId: Long): FileDeleteResult = mutationGuard.withMutation {
         val entity = fileDao.getById(fileId) ?: return@withMutation FileDeleteResult.NotFound
-        val fileDeleted = if (storage.exists(entity.relativePath)) {
-            storage.delete(entity.relativePath)
-        } else {
-            true
+        try {
+            transactions.run {
+                fileDao.deleteById(fileId)
+                projectDao.touch(entity.projectId, clock())
+            }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            return@withMutation FileDeleteResult.FileDeleteFailed
         }
-        if (!fileDeleted) return@withMutation FileDeleteResult.FileDeleteFailed
-        transactions.run {
-            fileDao.deleteById(fileId)
-            projectDao.touch(entity.projectId, clock())
+
+        try {
+            if (storage.exists(entity.relativePath) && !storage.delete(entity.relativePath)) {
+                return@withMutation FileDeleteResult.FileDeleteFailed
+            }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            return@withMutation FileDeleteResult.FileDeleteFailed
         }
         FileDeleteResult.Deleted
     }

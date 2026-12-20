@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 data class NodeEditUiState(
@@ -45,28 +46,30 @@ class NodeEditViewModel(
     init {
         if (nodeId > 0) {
             viewModelScope.launch {
-                runCatching { repository.getNode(nodeId) }
-                    .onSuccess { node ->
-                        _uiState.update {
-                            if (node == null) {
-                                it.copy(isLoading = false, loadError = "节点不存在或已被删除")
-                            } else {
-                                it.copy(
-                                    isLoading = false,
-                                    title = node.title,
-                                    description = node.description,
-                                    occurredAt = node.occurredAt,
-                                    occurredAtManuallySet = node.occurredAtManuallySet,
-                                    createdAt = node.createdAt,
-                                )
-                            }
-                        }
+                try {
+                    val node = repository.getNode(nodeId)
+                    _uiState.update { current ->
+                        node?.let {
+                            current.copy(
+                                isLoading = false,
+                                title = it.title,
+                                description = it.description,
+                                occurredAt = it.occurredAt,
+                                occurredAtManuallySet = it.occurredAtManuallySet,
+                                createdAt = it.createdAt,
+                            )
+                        } ?: current.copy(
+                            isLoading = false,
+                            loadError = "节点不存在或已被删除",
+                        )
                     }
-                    .onFailure { error ->
-                        _uiState.update {
-                            it.copy(isLoading = false, loadError = error.message ?: "读取节点失败")
-                        }
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (error: Exception) {
+                    _uiState.update {
+                        it.copy(isLoading = false, loadError = error.message ?: "读取节点失败")
                     }
+                }
             }
         }
     }
@@ -106,7 +109,7 @@ class NodeEditViewModel(
         }
         _uiState.update { it.copy(isSaving = true, saveError = null) }
         viewModelScope.launch {
-            runCatching {
+            try {
                 if (nodeId > 0) {
                     repository.updateNode(
                         nodeId = nodeId,
@@ -125,9 +128,10 @@ class NodeEditViewModel(
                         occurredAtManuallySet = snapshot.occurredAtManuallySet,
                     )
                 }
-            }.onSuccess {
                 _uiState.update { it.copy(isSaving = false, saved = true) }
-            }.onFailure { error ->
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
                 _uiState.update {
                     it.copy(isSaving = false, saveError = error.message ?: "保存失败，请重试")
                 }

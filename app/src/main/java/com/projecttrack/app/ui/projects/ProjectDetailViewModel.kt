@@ -16,6 +16,7 @@ import com.projecttrack.app.data.repository.FileRepository
 import com.projecttrack.app.data.repository.ProjectRepository
 import com.projecttrack.app.domain.LatestNodeSelector
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,16 +90,17 @@ class ProjectDetailViewModel(
 
     fun deleteProject() {
         viewModelScope.launch {
-            runCatching { repository.deleteProject(projectId) }
-                .onSuccess { failedFiles ->
-                    if (failedFiles > 0) {
-                        _messages.send("项目已删除，但有 $failedFiles 个文件未能删除，会在后续清理中处理")
-                    }
-                    _uiState.update { it.copy(deleted = true) }
+            try {
+                val failedFiles = repository.deleteProject(projectId)
+                if (failedFiles > 0) {
+                    _messages.send("项目已删除，但有 $failedFiles 个文件未能删除，会在后续清理中处理")
                 }
-                .onFailure { error ->
-                    _messages.send(error.message ?: "删除项目失败，请重试")
-                }
+                _uiState.update { it.copy(deleted = true) }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                _messages.send(error.message ?: "删除项目失败，请重试")
+            }
         }
     }
 
@@ -117,9 +119,14 @@ class ProjectDetailViewModel(
 
     fun deleteNote(noteId: Long) {
         viewModelScope.launch {
-            runCatching { repository.deleteNote(noteId) }
-                .onSuccess { _messages.send("记录已删除") }
-                .onFailure { error -> _messages.send(error.message ?: "删除记录失败") }
+            try {
+                repository.deleteNote(noteId)
+                _messages.send("记录已删除")
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                _messages.send(error.message ?: "删除记录失败")
+            }
         }
     }
 

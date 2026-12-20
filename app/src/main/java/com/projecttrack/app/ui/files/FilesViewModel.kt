@@ -170,7 +170,7 @@ class FilesViewModel(
             when (fileRepository.deleteFile(fileId)) {
                 FileDeleteResult.Deleted -> _messages.send("文件已删除")
                 FileDeleteResult.FileDeleteFailed ->
-                    _messages.send("删除文件失败，记录与文件均未删除，请稍后重试")
+                    _messages.send("文件记录已删除，但副本暂未清理，会在后续维护中处理")
                 FileDeleteResult.NotFound -> _messages.send("文件记录不存在")
             }
         }

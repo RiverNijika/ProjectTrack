@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 data class RecordStatusUiState(
@@ -110,7 +111,7 @@ class RecordStatusViewModel(
         }
         _uiState.update { it.copy(isSaving = true, saveError = null, failureMessages = emptyList()) }
         viewModelScope.launch {
-            val nodeId = runCatching {
+            val nodeId = try {
                 require(projectId > 0L) { "缺少所属项目" }
                 repository.createNode(
                     projectId = projectId,
@@ -119,7 +120,9 @@ class RecordStatusViewModel(
                     occurredAt = snapshot.occurredAt,
                     occurredAtManuallySet = snapshot.occurredAtManuallySet,
                 )
-            }.getOrElse { error ->
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
                 _uiState.update {
                     it.copy(isSaving = false, saveError = error.message ?: "保存节点失败，请重试")
                 }
@@ -153,7 +156,7 @@ class RecordStatusViewModel(
     }
 
     private suspend fun importUris(nodeId: Long, uris: List<Uri>) {
-        val outcome = runCatching {
+        val outcome = try {
             importManager.importFilesAndWait(
                 projectId = projectId,
                 nodeId = nodeId,
@@ -167,7 +170,9 @@ class RecordStatusViewModel(
                     }
                 },
             )
-        }.getOrElse { error ->
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Exception) {
             FileImportManager.ImportOutcome(
                 successCount = 0,
                 failures = uris.map {

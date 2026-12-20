@@ -11,6 +11,7 @@ import com.projecttrack.app.data.model.ProgressNode
 import com.projecttrack.app.data.repository.FileRepository
 import com.projecttrack.app.data.repository.ProjectRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -106,9 +107,14 @@ class NodeDetailViewModel(
 
     fun deleteNote(noteId: Long) {
         viewModelScope.launch {
-            runCatching { repository.deleteNote(noteId) }
-                .onSuccess { _messages.send("记录已删除") }
-                .onFailure { error -> _messages.send(error.message ?: "删除记录失败") }
+            try {
+                repository.deleteNote(noteId)
+                _messages.send("记录已删除")
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                _messages.send(error.message ?: "删除记录失败")
+            }
         }
     }
 }

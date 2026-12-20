@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 data class NoteEditUiState(
@@ -42,21 +43,22 @@ class NoteEditViewModel(
     init {
         if (noteId > 0) {
             viewModelScope.launch {
-                runCatching { repository.getNote(noteId) }
-                    .onSuccess { note ->
-                        _uiState.update {
-                            if (note == null) {
-                                it.copy(isLoading = false, loadError = "记录不存在或已被删除")
-                            } else {
-                                it.copy(isLoading = false, content = note.content)
-                            }
+                try {
+                    val note = repository.getNote(noteId)
+                    _uiState.update {
+                        if (note == null) {
+                            it.copy(isLoading = false, loadError = "记录不存在或已被删除")
+                        } else {
+                            it.copy(isLoading = false, content = note.content)
                         }
                     }
-                    .onFailure { error ->
-                        _uiState.update {
-                            it.copy(isLoading = false, loadError = error.message ?: "读取记录失败")
-                        }
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (error: Exception) {
+                    _uiState.update {
+                        it.copy(isLoading = false, loadError = error.message ?: "读取记录失败")
                     }
+                }
             }
         }
     }
@@ -74,7 +76,7 @@ class NoteEditViewModel(
         }
         _uiState.update { it.copy(isSaving = true, saveError = null) }
         viewModelScope.launch {
-            runCatching {
+            try {
                 if (noteId > 0) {
                     repository.updateNote(noteId, snapshot.content)
                 } else {
@@ -85,9 +87,10 @@ class NoteEditViewModel(
                         content = snapshot.content,
                     )
                 }
-            }.onSuccess {
                 _uiState.update { it.copy(isSaving = false, saved = true) }
-            }.onFailure { error ->
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
                 _uiState.update {
                     it.copy(isSaving = false, saveError = error.message ?: "保存失败，请重试")
                 }

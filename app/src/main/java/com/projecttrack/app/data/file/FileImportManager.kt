@@ -4,11 +4,12 @@ import android.net.Uri
 import com.projecttrack.app.data.repository.FileRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 
 /**
  * 统一记录流程依赖的最小导入接口；生产实现为 [FileImportManager]，测试可注入 fake。
@@ -57,29 +58,34 @@ class FileImportManager(
     private val _status = MutableStateFlow<Status>(Status.Idle)
     val status: StateFlow<Status> = _status.asStateFlow()
 
-    private var currentJob: Job? = null
+    /** 普通导入和统一记录流程共享同一把锁，禁止并发复制/写入附件。 */
+    private val importMutex = Mutex()
 
     fun importFiles(projectId: Long, nodeId: Long?, uris: List<Uri>) {
         if (uris.isEmpty()) return
-        if (currentJob?.isActive == true) {
-            _status.value = Status.Finished(
-                successCount = 0,
-                failures = listOf("已有导入任务正在进行，请稍后再试"),
-            )
-            return
-        }
-        currentJob = scope.launch {
-            _status.value = Status.Running(completed = 0, total = uris.size, currentName = null)
-            val outcome = runImport(projectId, nodeId, uris) { running ->
-                _status.value = running
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            if (!importMutex.tryLock()) {
+                _status.value = Status.Finished(
+                    successCount = 0,
+                    failures = listOf("已有导入任务正在进行，请稍后再试"),
+                )
+                return@launch
             }
-            _status.value = Status.Finished(
-                successCount = outcome.successCount,
-                failures = outcome.failures.map { failure ->
-                    failure.displayName?.let { "$it：${failure.message}" }
-                        ?: failure.message
-                },
-            )
+            try {
+                _status.value = Status.Running(completed = 0, total = uris.size, currentName = null)
+                val outcome = runImport(projectId, nodeId, uris) { running ->
+                    _status.value = running
+                }
+                _status.value = Status.Finished(
+                    successCount = outcome.successCount,
+                    failures = outcome.failures.map { failure ->
+                        failure.displayName?.let { "$it：${failure.message}" }
+                            ?: failure.message
+                    },
+                )
+            } finally {
+                importMutex.unlock()
+            }
         }
     }
 
@@ -94,7 +100,7 @@ class FileImportManager(
         onProgress: (Status.Running) -> Unit,
     ): ImportOutcome {
         if (uris.isEmpty()) return ImportOutcome(successCount = 0, failures = emptyList())
-        if (currentJob?.isActive == true) {
+        if (!importMutex.tryLock()) {
             return ImportOutcome(
                 successCount = 0,
                 failures = listOf(
@@ -106,7 +112,11 @@ class FileImportManager(
                 ),
             )
         }
-        return runImport(projectId, nodeId, uris, onProgress)
+        return try {
+            runImport(projectId, nodeId, uris, onProgress)
+        } finally {
+            importMutex.unlock()
+        }
     }
 
     private suspend fun runImport(

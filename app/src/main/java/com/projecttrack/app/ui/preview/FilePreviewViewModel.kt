@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 data class FilePreviewUiState(
@@ -57,7 +58,13 @@ class FilePreviewViewModel(
         if (_uiState.value.isTextLoading) return
         viewModelScope.launch {
             _uiState.update { it.copy(isTextLoading = true) }
-            val result = runCatching { fileRepository.readTextPreview(fileId) }.getOrNull()
+            val result = try {
+                fileRepository.readTextPreview(fileId)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                null
+            }
             _uiState.update {
                 it.copy(
                     isTextLoading = false,

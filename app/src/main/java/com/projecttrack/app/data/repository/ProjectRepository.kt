@@ -158,6 +158,7 @@ class ProjectRepository(
         occurredAt: Long,
         occurredAtManuallySet: Boolean = true,
     ): Long = mutationGuard.withMutation {
+        require(projectDao.getById(projectId) != null) { "目标项目不存在或已被删除" }
         transactions.run {
             val now = clock()
             val nodeId = nodeDao.insert(

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 data class ProjectEditUiState(
@@ -42,37 +43,43 @@ class ProjectEditViewModel(
         if (projectId > 0) {
             _uiState.update { it.copy(isLoading = true) }
             viewModelScope.launch {
-                runCatching { repository.getProject(projectId) }
-                    .onSuccess { project ->
-                        _uiState.update {
-                            if (project == null) {
-                                it.copy(isLoading = false, loadError = "项目不存在或已被删除")
-                            } else {
-                                it.copy(
-                                    isLoading = false,
-                                    name = project.name,
-                                    description = project.description,
-                                    icon = project.icon,
-                                    color = project.color,
-                                )
-                            }
-                        }
+                try {
+                    val project = repository.getProject(projectId)
+                    _uiState.update { current ->
+                        project?.let {
+                            current.copy(
+                                isLoading = false,
+                                name = it.name,
+                                description = it.description,
+                                icon = it.icon,
+                                color = it.color,
+                            )
+                        } ?: current.copy(
+                            isLoading = false,
+                            loadError = "项目不存在或已被删除",
+                        )
                     }
-                    .onFailure { error ->
-                        _uiState.update {
-                            it.copy(isLoading = false, loadError = error.message ?: "读取项目失败")
-                        }
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (error: Exception) {
+                    _uiState.update {
+                        it.copy(isLoading = false, loadError = error.message ?: "读取项目失败")
                     }
+                }
             }
         } else {
             viewModelScope.launch {
-                runCatching { repository.nextProjectVisual() }
-                    .onSuccess { visual ->
-                        // 默认视觉是异步读取的；用户已经点过图标/颜色时不能被回填覆盖。
-                        if (!visualSelectionTouched) {
-                            _uiState.update { it.copy(icon = visual.icon, color = visual.color) }
-                        }
+                try {
+                    val visual = repository.nextProjectVisual()
+                    // 默认视觉是异步读取的；用户已经点过图标/颜色时不能被回填覆盖。
+                    if (!visualSelectionTouched) {
+                        _uiState.update { it.copy(icon = visual.icon, color = visual.color) }
                     }
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (_: Exception) {
+                    // 默认视觉读取失败时保留安全的内存默认值。
+                }
             }
         }
     }
@@ -107,7 +114,7 @@ class ProjectEditViewModel(
         }
         _uiState.update { it.copy(isSaving = true, saveError = null) }
         viewModelScope.launch {
-            runCatching {
+            try {
                 if (projectId > 0) {
                     repository.updateProject(
                         projectId = projectId,
@@ -124,9 +131,10 @@ class ProjectEditViewModel(
                         color = snapshot.color,
                     )
                 }
-            }.onSuccess {
                 _uiState.update { it.copy(isSaving = false, saved = true) }
-            }.onFailure { error ->
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
                 _uiState.update {
                     it.copy(isSaving = false, saveError = error.message ?: "保存失败，请重试")
                 }
