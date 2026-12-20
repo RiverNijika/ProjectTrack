@@ -1,10 +1,10 @@
-# ProjectTrack 0.3.0 开发候选说明
+# ProjectTrack 0.3.0 发布说明
 
 [English](#projecttrack-030-development-candidate-notes)
 
-> **状态：0.3.0 开发候选（Development Candidate），未发布。**
+> **状态：0.3.0 正式版本（Stable Release）。**
 >
-> `versionCode = 3`，`versionName = 0.3.0`；当前正式稳定版本仍是 **0.2.0（versionCode 2，Tag v0.2.0）**。本候选未签名、未创建 Tag/Release、未上传任何构建产物。
+> `versionCode = 3`，`versionName = 0.3.0`；正式签名 APK/AAB、`v0.3.0` Tag 和 GitHub Release 已完成。
 
 ## 界面与操作重构
 
@@ -60,32 +60,32 @@
 
 ## 测试与设备
 
-- JVM：**89 tests，0 failures/errors/skips**（保留原 77 项，并新增时间/视觉/备份/repository/重复 key 回归测试）。
+- JVM：**90 tests，0 failures/errors/skips**（保留原有测试，并覆盖时间/视觉/备份/repository/重复 key 与文件删除一致性回归）。
 - Android 仪器测试：**24 tests**。
-- API 36：**24/24 通过**。
+- API 36：**24/24 通过**，并完成正式签名 0.2.0→0.3.0 覆盖升级。
 - API 26：**24/24 通过**（SAF MediaStore 测试按既有 API29+ 条件跳过）。
 - 新增覆盖：三主题持久化与预览、设置三子页、项目视觉创建与恢复、Room 1→2、v1/v2 备份、节点时间不可变、文件关联不改时间、设置切换不改写时间、统一流程无附件/有附件/部分失败重试、既有数据库只读继承检查、Compose 主页/详情/记录/设置流程、可访问性 contentDescription、键盘场景保存按钮、横竖屏布局。
-- 红米 M511CD / API 37 当前未连接：**BLOCKED_PHONE**，未执行本轮真机复测；不能声称真机已验证。
+- Redmi M511CD / API 37：**24/24 通过**；已有应用数据保留。
 - `assembleDebug`、`assembleDebugAndroidTest`、`testDebugUnitTest`、`lint`、`assembleRelease`、`bundleRelease` 全部通过；Lint 0 errors / 4 warnings。
-- Release/AAB 仅为未签名候选构建，未上传；不包含 debug 测试宿主，无新增 Internet/相机/麦克风/外部存储权限。
+- Release/AAB 已使用正式密钥签名并验证；不包含 debug 测试宿主，无新增 Internet/相机/麦克风/外部存储权限。
 
 ## 已知限制
 
-- 0.3.0 尚未发布、未正式签名；发布前必须由主审核重新审查、签名、测试并明确批准。
-- 红米 API 37 未连接，本轮真机验证缺失。
+- 0.3.0 已正式发布；后续 UI/UX 改动应进入后续版本。
+- API 26、API 36 与 Redmi API 37 已完成本轮设备验证。
 - API 31/32 和其它 OEM ROM 未验证。
 - 低存储、大备份人工取消、进程被杀恢复仍需更多设备级验证。
-- 离线正式密钥备份仍按所有者决定暂缓，风险未消除。
+- 正式密钥已完成独立备份与恢复验证。
 - 历史一次性 HyperOS 空白窗口本轮未复现，不能据此证明已修复。
 - 文件浏览器和媒体预览已保持功能并映射主题，但媒体预览页不是本轮页面级重绘范围；无大屏平板专项排版。
 
 ---
 
-# ProjectTrack 0.3.0 Development Candidate Notes
+# ProjectTrack 0.3.0 Release Notes
 
-> **Status: 0.3.0 development candidate; not released.**
+> **Status: 0.3.0 stable release.**
 >
-> `versionCode = 3`, `versionName = 0.3.0`; the current published stable version remains **0.2.0 (versionCode 2, tag v0.2.0)**. This candidate is unsigned, has no tag or GitHub Release, and no build artifact has been uploaded.
+> `versionCode = 3`, `versionName = 0.3.0`; the production-signed APK/AAB, `v0.3.0` tag, and GitHub Release are complete.
 
 ## UI and interaction refactor
 
@@ -141,21 +141,21 @@
 
 ## Tests and devices
 
-- JVM: **89 tests, 0 failures/errors/skips** (the original 77 plus time/visual/backup/repository and duplicate-key regression tests).
+- JVM: **90 tests, 0 failures/errors/skips**, including time/visual/backup/repository, duplicate-key, and file-delete consistency regression tests.
 - Android instrumentation: **24 tests**.
-- API 36: **24/24 passed**.
+- API 36: **24/24 passed**, including the production-signed 0.2.0→0.3.0 in-place upgrade.
 - API 26: **24/24 passed** (SAF MediaStore test skipped by its existing API29+ condition).
 - Added coverage: theme persistence/previews, settings subpages, project visual creation/restore, Room 1→2, v1/v2 backups, immutable node times, file association not changing times, time-setting switch not mutating stored values, unified flow without/with attachments and partial-failure retry, existing-database read-only inheritance, Compose home/detail/record/settings flows, accessibility content descriptions, save button with keyboard, and portrait/landscape layouts.
-- Redmi M511CD / API 37 is not connected: **BLOCKED_PHONE**; no phone retest was performed for this round.
+- Redmi M511CD / API 37: **24/24 passed**; existing application data was retained.
 - `assembleDebug`, `assembleDebugAndroidTest`, `testDebugUnitTest`, `lint`, `assembleRelease`, and `bundleRelease` all passed; Lint has 0 errors / 4 warnings.
-- Release/AAB are unsigned candidate builds only and were not uploaded. No debug test host is included, and no Internet/camera/microphone/external-storage permission was added.
+- Release/AAB were signed with the production key and verified. No debug test host is included, and no Internet/camera/microphone/external-storage permission was added.
 
 ## Known limitations
 
-- 0.3.0 is not released or production-signed; review, signing, testing, and explicit owner approval are required before release.
-- Redmi API 37 is unavailable, so this round has no phone verification.
+- 0.3.0 is formally released. Future UI/UX changes should target a subsequent version.
+- API 26, API 36, and Redmi API 37 were verified in this release round.
 - API 31/32 and other OEM ROMs are not verified.
 - Low-storage, large-backup manual cancellation, and process-killed recovery need further device-level verification.
-- Offline production-key backup remains deferred by the owner; the risk is not eliminated.
+- The production key and recovery credentials were independently backed up and recovery was verified.
 - The historical one-off HyperOS blank window was not reproduced this round; that does not prove it is fixed.
 - The file browser and media preview retain functionality and map the theme, but the media preview page is outside this round's page-level redraw; large-tablet layout is not specially tuned.

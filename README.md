@@ -6,11 +6,11 @@
 >
 > This project is primarily implemented by AI. The human project owner is responsible for requirements, product decisions, license selection, and release governance.
 
-> **正式版本 / Stable Release**：当前为 **0.2.0（versionCode 2）正式版本**，正式签名、覆盖升级与设备验收均已完成。版本说明与下载见 [GitHub Release v0.2.0](https://github.com/RiverNijika/ProjectTrack/releases/tag/v0.2.0)，发布与升级规则见 [RELEASE.md](RELEASE.md)。
+> **正式版本 / Stable Release**：当前为 **0.3.0（versionCode 3）正式版本**，正式签名、Room 1→2 覆盖升级与设备验收均已完成。版本说明与下载见 [GitHub Release v0.3.0](https://github.com/RiverNijika/ProjectTrack/releases/tag/v0.3.0)，发布与升级规则见 [RELEASE.md](RELEASE.md)。
 
-> **开发候选 / Development Candidate**：**0.3.0（versionCode 3）** 正在开发中，**未发布、未签名、未上传**。本候选新增三主题、项目图标/颜色、统一记录当前情况、不可变创建时间规则、Room 1→2 及 v1/v2 备份兼容，并完成页面与导航重构。0.2.0 仍是当前正式稳定版本；0.3.0 详情见 [RELEASE_NOTES_0.3.0.md](RELEASE_NOTES_0.3.0.md)。
+> **当前版本 / Current Version**：**0.3.0（versionCode 3）** 已正式发布，包含三主题、项目图标/颜色、统一记录当前情况、不可变创建时间规则、Room 1→2 及 v1/v2 备份兼容，并完成页面与导航重构。0.2.0 现为历史正式版本；详情见 [RELEASE_NOTES_0.3.0.md](RELEASE_NOTES_0.3.0.md)。
 
-## 0.3.0 开发候选（未发布）
+## 0.3.0 正式版本
 
 - **界面与操作重构**：主页采用品牌区、项目数量、突出“当前状态”的项目卡片和固定“新建项目”Dock；项目详情提供项目 Hero、当前状态 Spotlight、时间线/记录/文件三个清晰分区与日期分组时间线；记录页显示所属项目上下文、分节表单、虚线文件区与固定底部保存；新建项目提供实时预览和图标/颜色选择；节点详情用创建时间/手动指定时间双栏；设置拆分为外观、时间、备份三个子页。
 - **主题**：绿白（默认）、蓝白、黑白 Monochrome；应用级 Material 3 配色映射同一套纸张、卡片、细边框、状态强调和等宽时间标签，不依赖动态取色，设置后立即生效并持久化。
@@ -20,8 +20,8 @@
 - **旧数据继承**：本轮是 UI/交互重构，没有提升 Room（仍为 2）或备份格式（仍为 format 1 / databaseVersion 2），没有新增迁移；既有数据库、项目/节点/记录/文件关系、视觉标识、时间和偏好继续可读，v1/v2 备份兼容保持不变。
 - **Room/备份**：Room 1→2，新增 `app/schemas/.../2.json` 和真实 `Migration 1→2`；备份 format 保持 1、databaseVersion=2；v1 使用默认视觉字段并保留旧手动时间，v2 完整保留视觉标识/手动标志/时间。
 - **图标许可**：Google Material Icons（Apache-2.0），本地 VectorDrawable，无运行时下载；来源和修改说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，完整许可文本随 APK 打包。
-- **验证**：JVM 89 项通过；Android 仪器测试 24 项，API 36 与 API 26 各 24/24；既有数据只读继承检查、Room 1→2、v1/v2 备份、三主题、项目视觉、统一记录和横竖屏已检查；Lint 0 errors / 4 warnings；Debug/Test/Release/AAB 构建通过。红米 API 37 当前未连接，`BLOCKED_PHONE`。API 31/32 和其它 ROM 未验证。
-- 版本号：`versionCode 3` / `versionName 0.3.0`；Room 版本 2、备份 databaseVersion 2；minSdk 26 / targetSdk 37。尚未发布，不得写成已发布。
+- **验证**：JVM 90 项通过；Android 仪器测试 24 项，API 26、API 36 与 Redmi API 37 各 24/24；API 36 使用正式签名 0.2.0 覆盖升级到 0.3.0 后验证数据库、附件和完整测试。既有数据只读继承检查、Room 1→2、v1/v2 备份、三主题、项目视觉、统一记录和横竖屏已检查；Lint 0 errors / 4 warnings；Debug/Test/Release/AAB 构建通过；正式 APK/AAB 签名、zipalign、apksigner v2/v3 与 jarsigner 校验通过。API 31/32 和其它 ROM 未验证。
+- 版本号：`versionCode 3` / `versionName 0.3.0`；Room 版本 2、备份 databaseVersion 2；minSdk 26 / targetSdk 37。
 
 ProjectTrack 是一款完全本地化的 Android 项目进度跟踪应用。它围绕一个简单的结构工作：
 
@@ -219,7 +219,7 @@ macOS / Linux：
 ./gradlew testDebugUnitTest
 ```
 
-Debug APK 输出位置：`app/build/outputs/apk/debug/app-debug.apk`。当前正式版本为 `versionCode 2` / `versionName 0.2.0`；unsigned 构建输出为 `app/build/outputs/apk/release/app-release-unsigned.apk` 和 `app/build/outputs/bundle/release/app-release.aab`。正式签名 APK/AAB 已生成并通过校验，随 [GitHub Release v0.2.0](https://github.com/RiverNijika/ProjectTrack/releases/tag/v0.2.0) 发布。构建产物不提交。
+Debug APK 输出位置：`app/build/outputs/apk/debug/app-debug.apk`。当前正式版本为 `versionCode 3` / `versionName 0.3.0`；unsigned 构建输出为 `app/build/outputs/apk/release/app-release-unsigned.apk` 和 `app/build/outputs/bundle/release/app-release.aab`。正式签名 APK/AAB 已生成并通过校验，随 [GitHub Release v0.3.0](https://github.com/RiverNijika/ProjectTrack/releases/tag/v0.3.0) 发布。构建产物不提交。
 
 ## 测试与当前验证状态
 
@@ -269,11 +269,11 @@ Android 仪器测试位于 `app/src/androidTest/java/`，在真实设备上覆�
 
 > **AI-Created / AI 制作**：This project is primarily implemented by AI, with a human project owner responsible for requirements, product decisions, license selection, and release governance.
 
-> **Stable Release**: the current version is **0.2.0 (versionCode 2)**. Production signing, in-place upgrade verification, and device acceptance are complete. See [GitHub Release v0.2.0](https://github.com/RiverNijika/ProjectTrack/releases/tag/v0.2.0) for notes and downloads, and [RELEASE.md](RELEASE.md) for release and upgrade rules.
+> **Stable Release**: the current version is **0.3.0 (versionCode 3)**. Production signing, Room 1→2 in-place upgrade verification, and device acceptance are complete. See [GitHub Release v0.3.0](https://github.com/RiverNijika/ProjectTrack/releases/tag/v0.3.0) for notes and downloads, and [RELEASE.md](RELEASE.md) for release and upgrade rules.
 
-> **Development Candidate**: **0.3.0 (versionCode 3)** is in development and is **unreleased, unsigned, and not uploaded**. It adds three themes, persistent project icons/colors, a unified “Record current status” flow, immutable creation-time rules, Room 1→2 and v1/v2 backup compatibility, and a page/navigation refactor. 0.2.0 remains the current stable release; see [RELEASE_NOTES_0.3.0.md](RELEASE_NOTES_0.3.0.md).
+> **Current Version**: **0.3.0 (versionCode 3)** is formally released. It adds three themes, persistent project icons/colors, a unified “Record current status” flow, immutable creation-time rules, Room 1→2 and v1/v2 backup compatibility, and a page/navigation refactor. 0.2.0 is now a historical stable release; see [RELEASE_NOTES_0.3.0.md](RELEASE_NOTES_0.3.0.md).
 
-## 0.3.0 Development Candidate (unreleased)
+## 0.3.0 Stable Release
 
 - **UI and navigation refactor**: the home page has a brand area, project count, project cards that emphasize “current status,” and a fixed “New project” dock; project detail has a project hero, current-status spotlight, clear Timeline/Records/Files sections, and a date-grouped timeline; the record page shows project context, sectioned fields, a dashed file drop area, and a fixed bottom save action; new-project has a live preview and icon/color pickers; node detail has side-by-side created/manual time cells; settings is split into Appearance, Time, and Backup subpages.
 - **Themes**: Green & White (default), Blue & White, and Monochrome; app-level Material 3 palettes share paper, card, thin-border, status-emphasis, and monospaced time tokens. No dynamic color; changes apply immediately and persist.
@@ -283,8 +283,8 @@ Android 仪器测试位于 `app/src/androidTest/java/`，在真实设备上覆�
 - **Existing-data inheritance**: this round is a UI/interaction refactor. Room remains at version 2 and the backup format remains format 1 / databaseVersion 2; no new migration was added. Existing database data, project/node/record/file relations, visual identities, timestamps, and preferences remain readable; v1/v2 backup compatibility is unchanged.
 - **Room/backup**: Room 1→2 with a real migration and `app/schemas/.../2.json`; backup format stays 1 with databaseVersion=2. v1 restores use default visuals and retain historical manual times; v2 preserves visuals, manual flags, and both timestamps.
 - **Icon licensing**: Google Material Icons (Apache-2.0), converted to local VectorDrawables with no runtime download. Sources and modifications are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); the full license is bundled in the APK.
-- **Verification**: 89 JVM tests passed; 24 Android instrumentation tests passed on each of API 36 and API 26; existing-data read-only inheritance, Room 1→2, v1/v2 backups, all three themes, project visuals, unified record flow, and portrait/landscape were checked; Lint has 0 errors / 4 warnings; Debug/Test/Release/AAB builds passed. Redmi API 37 is currently unavailable (`BLOCKED_PHONE`). API 31/32 and other ROMs are unverified.
-- Version: `versionCode 3` / `versionName 0.3.0`; Room 2 and backup databaseVersion 2; minSdk 26 / targetSdk 37. This is not a release.
+- **Verification**: 90 JVM tests passed; 24 Android instrumentation tests passed on each of API 26, API 36, and Redmi API 37; API 36 used a production-signed 0.2.0→0.3.0 in-place upgrade and retained the database and attachments. Existing-data read-only inheritance, Room 1→2, v1/v2 backups, all three themes, project visuals, unified record flow, and portrait/landscape were checked; Lint has 0 errors / 4 warnings; Debug/Test/Release/AAB builds passed; production APK/AAB signing, zipalign, apksigner v2/v3, and jarsigner verification passed. API 31/32 and other ROMs are unverified.
+- Version: `versionCode 3` / `versionName 0.3.0`; Room 2 and backup databaseVersion 2; minSdk 26 / targetSdk 37. This is the current stable release.
 
 ProjectTrack is a fully local Android application for tracking project progress. Its core structure is:
 
@@ -482,7 +482,7 @@ macOS / Linux:
 ./gradlew testDebugUnitTest
 ```
 
-The Debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`. The stable version is `versionCode 2` / `versionName 0.2.0`; unsigned Release outputs are `app/build/outputs/apk/release/app-release-unsigned.apk` and `app/build/outputs/bundle/release/app-release.aab`. Production-signed APK/AAB artifacts are verified and distributed through [GitHub Release v0.2.0](https://github.com/RiverNijika/ProjectTrack/releases/tag/v0.2.0). Build artifacts must not be committed.
+The Debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`. The stable version is `versionCode 3` / `versionName 0.3.0`; unsigned Release outputs are `app/build/outputs/apk/release/app-release-unsigned.apk` and `app/build/outputs/bundle/release/app-release.aab`. Production-signed APK/AAB artifacts are verified and distributed through [GitHub Release v0.3.0](https://github.com/RiverNijika/ProjectTrack/releases/tag/v0.3.0). Build artifacts must not be committed.
 
 ## Tests and Current Verification
 
@@ -490,7 +490,7 @@ JVM unit tests under `app/src/test/java/` cover the phase-one behaviors (file cl
 
 Android instrumentation tests under `app/src/androidTest/java/` run on a real device and cover real Room foreign-key/cascade/detach behavior, non-destructive restore and ID remapping with real Room + the real filesystem, database failure rollback, real-Room commit-boundary cancellation for both backup restore and file import, pre-commit cleanup, four corrupted-backup rejections, SAF `rwt` truncation, the external-open `NEW_TASK` intent, and Compose main/empty/error flows.
 
-As of November 25, 2026 (0.2.0 stable release):
+Historical 0.2.0 verification record (November 25, 2026):
 
 - `assembleDebug`: passed.
 - `testDebugUnitTest`: **77 tests, 0 failures, 0 errors, 0 skipped**.
@@ -500,7 +500,7 @@ As of November 25, 2026 (0.2.0 stable release):
 - `assembleRelease` / `bundleRelease`: passed. Production signing is complete: Release APK passes zipalign and `apksigner` v2/v3 verification; AAB passes `jarsigner -verify`; both use certificate SHA-256 fingerprint `48:A8:1F:EE:3B:7E:24:2B:B6:13:E9:F3:86:06:C7:1D:FE:35:09:7A:EA:9D:5C:58:A4:04:81:E1:D7:DB:E6:34`.
 - Production-signed 0.1.0→0.2.0 upgrade and production-signed 0.2.0 clean install were completed on isolated API 36 AVDs; upgrade data/relationships/attachments, old v1 backup restore, backup export, and cold start were verified.
 - APK permissions have no Internet, camera, microphone, or external-storage permission; only the app-defined `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` remains.
-- The Room schema is exported to `app/schemas/` and remains version 1. `ProjectTrackMigrations.ALL` is empty; `MigrationTestHelper` infrastructure and a v1 migration test were added, with no destructive fallback.
+- Historical 0.2.0 record: the Room schema was version 1 and `ProjectTrackMigrations.ALL` was empty. The current 0.3.0 schema is version 2 with a real `1→2` migration and no destructive fallback.
 - A fixed synthetic v1 backup fixture was added at `app/src/test/resources/backup-v1-sample.ptbackup`. The compatibility layer separates formatVersion from databaseVersion; unknown future versions require an app upgrade and are rejected.
 - Device acceptance actually covered the main flow, SAF imports, audio/video playback, external opening, backup export, and non-destructive restore. API 26/29/33/36 and Redmi API 37 were verified; **API 31/32 and other ROMs were not**, so “compatible with all Android versions” must not be claimed.
 - Production-signed packages are distributed through GitHub Releases; test outputs and verification records remain in the local private directory.
@@ -509,9 +509,9 @@ As of November 25, 2026 (0.2.0 stable release):
 
 Next-phase priorities:
 
-- Continue post-release compatibility and reliability work without altering the published 0.2.0 artifacts or certificate fingerprint.
+- Continue post-release compatibility and reliability work without altering the published 0.3.0 artifacts or certificate fingerprint.
 - Extend device acceptance to API 31, 32, and representative OEM ROMs.
-- Offline key backup is deferred by the owner but remains an unfinished risk-control item: the keystore and recovery credential must be backed up to independent media or a trusted password-management solution, with a restore drill.
+- The production signing key and recovery credentials were independently backed up and recovery was verified before the 0.3.0 release.
 - Exercise UI-level overwrite export on a SAF provider that supports same-name replacement, and verify stale-tail truncation there. Manually exercise cancellation, failure cleanup, and the commit-boundary UI with a larger backup.
 - Investigate the one-off blank-window observation (not reproduced this round after three external-open/back cycles and navigation) and determine whether it relates to HyperOS back/external-open transitions.
 - Usability improvements to backup/restore while preserving non-destructive, fully local behavior.
