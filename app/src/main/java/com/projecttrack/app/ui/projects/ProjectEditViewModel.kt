@@ -33,6 +33,7 @@ class ProjectEditViewModel(
 ) : ViewModel() {
 
     private val projectId: Long = savedStateHandle.get<Long>("projectId") ?: 0L
+    private var visualSelectionTouched = false
 
     private val _uiState = MutableStateFlow(ProjectEditUiState(isNew = projectId <= 0))
     val uiState: StateFlow<ProjectEditUiState> = _uiState.asStateFlow()
@@ -67,7 +68,10 @@ class ProjectEditViewModel(
             viewModelScope.launch {
                 runCatching { repository.nextProjectVisual() }
                     .onSuccess { visual ->
-                        _uiState.update { it.copy(icon = visual.icon, color = visual.color) }
+                        // 默认视觉是异步读取的；用户已经点过图标/颜色时不能被回填覆盖。
+                        if (!visualSelectionTouched) {
+                            _uiState.update { it.copy(icon = visual.icon, color = visual.color) }
+                        }
                     }
             }
         }
@@ -84,10 +88,12 @@ class ProjectEditViewModel(
     }
 
     fun onIconChange(value: ProjectIcon) {
+        visualSelectionTouched = true
         _uiState.update { it.copy(icon = value, saveError = null, hasUnsavedChanges = true) }
     }
 
     fun onColorChange(value: ProjectColor) {
+        visualSelectionTouched = true
         _uiState.update { it.copy(color = value, saveError = null, hasUnsavedChanges = true) }
     }
 

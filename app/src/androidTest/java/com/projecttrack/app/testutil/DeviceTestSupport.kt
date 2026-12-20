@@ -26,4 +26,11 @@ object DeviceTestSupport {
     fun launchTestHostActivity() {
         runShellCommand("am start -W -n com.projecttrack.app/.ui.TestHostActivity")
     }
+
+    fun launchNodeKeyCollisionHost() {
+        runShellCommand(
+            "am start -W -n com.projecttrack.app/.ui.TestHostActivity " +
+                "--ez node_detail_key_collision true",
+        )
+    }
 }

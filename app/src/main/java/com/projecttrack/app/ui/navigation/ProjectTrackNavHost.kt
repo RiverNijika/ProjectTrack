@@ -16,7 +16,9 @@ import com.projecttrack.app.ui.preview.FilePreviewScreen
 import com.projecttrack.app.ui.projects.ProjectDetailScreen
 import com.projecttrack.app.ui.projects.ProjectEditScreen
 import com.projecttrack.app.ui.projects.ProjectListScreen
+import com.projecttrack.app.ui.settings.AppearanceSettingsScreen
 import com.projecttrack.app.ui.settings.SettingsScreen
+import com.projecttrack.app.ui.settings.TimeBasisSettingsScreen
 import com.projecttrack.app.ui.status.RecordStatusScreen
 
 /** 应用内路由。 */
@@ -36,6 +38,8 @@ object Routes {
 
     const val BACKUP = "backup"
     const val SETTINGS = "settings"
+    const val SETTINGS_APPEARANCE = "settings/appearance"
+    const val SETTINGS_TIME = "settings/time"
 
     const val RECORD_STATUS = "record_status/{projectId}"
     fun recordStatus(projectId: Long): String = "record_status/$projectId"
@@ -72,13 +76,25 @@ fun ProjectTrackNavHost(
                     navController.navigate(Routes.projectDetail(projectId))
                 },
                 onOpenAllFiles = { navController.navigate(Routes.GLOBAL_FILES) },
-                onOpenBackup = { navController.navigate(Routes.BACKUP) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
             )
         }
 
         composable(Routes.SETTINGS) {
-            SettingsScreen(onBack = { navController.popBackStack() })
+            SettingsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenAppearance = { navController.navigate(Routes.SETTINGS_APPEARANCE) },
+                onOpenTime = { navController.navigate(Routes.SETTINGS_TIME) },
+                onOpenBackup = { navController.navigate(Routes.BACKUP) },
+            )
+        }
+
+        composable(Routes.SETTINGS_APPEARANCE) {
+            AppearanceSettingsScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable(Routes.SETTINGS_TIME) {
+            TimeBasisSettingsScreen(onBack = { navController.popBackStack() })
         }
 
         composable(
@@ -119,7 +135,6 @@ fun ProjectTrackNavHost(
             ProjectDetailScreen(
                 onBack = { navController.popBackStack() },
                 onEditProject = { navController.navigate(Routes.projectEdit(projectId)) },
-                onAddNode = { navController.navigate(Routes.recordStatus(projectId)) },
                 onRecordStatus = { navController.navigate(Routes.recordStatus(projectId)) },
                 onOpenNode = { nodeId -> navController.navigate(Routes.nodeDetail(nodeId)) },
                 onEditNode = { nodeId -> navController.navigate(Routes.nodeEdit(projectId, nodeId)) },

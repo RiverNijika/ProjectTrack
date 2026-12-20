@@ -3,6 +3,8 @@ package com.projecttrack.app.ui.backup
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,24 +13,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,17 +41,21 @@ import com.projecttrack.app.data.backup.BackupFormat
 import com.projecttrack.app.data.backup.BackupManager
 import com.projecttrack.app.ui.AppViewModelProvider
 import com.projecttrack.app.ui.components.ConfirmDialog
+import com.projecttrack.app.ui.components.FormSectionHeader
+import com.projecttrack.app.ui.components.InfoNote
+import com.projecttrack.app.ui.components.ProjectTrackTopRow
+import com.projecttrack.app.ui.theme.trackPalette
 import com.projecttrack.app.ui.util.Formatters
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BackupScreen(
     onBack: () -> Unit,
     viewModel: BackupViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
+    val palette = trackPalette()
     val status by viewModel.status.collectAsStateWithLifecycle()
     var cancelRequested by remember { mutableStateOf(false) }
     var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
@@ -83,43 +84,45 @@ fun BackupScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("备份与恢复") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                    }
-                },
-            )
-        },
-    ) { innerPadding ->
+    Scaffold(containerColor = palette.paper) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .background(palette.paper)
+                .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
         ) {
+            ProjectTrackTopRow(onBack = onBack, title = "备份与恢复")
+            Spacer(Modifier.height(13.dp))
+            Text(
+                text = "完整保存或恢复这台设备上的项目数据。",
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.muted,
+            )
+            Spacer(Modifier.height(18.dp))
             BackupInfoCard()
+            Spacer(Modifier.height(20.dp))
+            FormSectionHeader(title = "备份操作")
+            Spacer(Modifier.height(10.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                ActionCard(
+                    title = "导出完整备份",
+                    description = "把全部项目、节点、记录和文件副本保存为本地 ZIP 备份文件。备份未加密，任何拿到它的人都能读取，请妥善保管。",
+                    actionLabel = "选择导出位置",
+                    enabled = status !is BackupManager.Status.Running,
+                    onClick = { exportLauncher.launch(suggestedBackupFileName()) },
+                )
 
-            ActionCard(
-                title = "导出完整备份",
-                description = "把全部项目、节点、记录和文件副本保存为本地 ZIP 备份文件。备份文件未加密，任何拿到它的人都能读取其中的内容，请妥善保管。",
-                actionLabel = "选择导出位置",
-                enabled = status !is BackupManager.Status.Running,
-                onClick = { exportLauncher.launch(suggestedBackupFileName()) },
-            )
-
-            ActionCard(
-                title = "从备份恢复",
-                description = "恢复是非破坏性的：不会覆盖或删除现有项目，而是把备份中的项目作为新副本导入并重新生成 ID。重复恢复同一备份会产生重复项目。",
-                actionLabel = "选择备份文件",
-                enabled = status !is BackupManager.Status.Running,
-                onClick = { restoreLauncher.launch(arrayOf("*/*")) },
-            )
+                ActionCard(
+                    title = "从备份恢复",
+                    description = "恢复是非破坏性的：不会覆盖或删除现有项目，而是把备份中的项目作为新副本导入并重新生成 ID。重复恢复同一备份会产生重复项目。",
+                    actionLabel = "选择备份文件",
+                    enabled = status !is BackupManager.Status.Running,
+                    onClick = { restoreLauncher.launch(arrayOf("*/*")) },
+                )
+            }
 
             BackupStatusCard(
                 status = status,
@@ -131,7 +134,13 @@ fun BackupScreen(
                 onDismiss = viewModel::clearStatus,
             )
 
+            Spacer(Modifier.height(20.dp))
+            FormSectionHeader(title = "格式与限制")
+            Spacer(Modifier.height(10.dp))
             BackupFormatCard()
+            Spacer(Modifier.height(10.dp))
+            InfoNote("备份文件只保存在本地，不会上传到任何服务器。")
+            Spacer(Modifier.height(10.dp))
         }
     }
 
@@ -161,24 +170,25 @@ fun BackupScreen(
 
 @Composable
 private fun BackupInfoCard() {
-    Card(
+    val palette = trackPalette()
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-        ),
+        shape = RoundedCornerShape(14.dp),
+        color = palette.accentSoft,
+        border = BorderStroke(1.dp, palette.accentLine),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Text(
                 text = "本地备份，不上传",
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = palette.accentDeep,
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(5.dp))
             Text(
                 text = "备份只在用户选择的位置生成，不经过账号、服务器或云同步。" +
                     "导出或恢复进行期间，项目修改、文件导入和删除会被暂时阻止，以保证数据一致性。",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = palette.muted,
             )
         }
     }
@@ -192,17 +202,27 @@ private fun ActionCard(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(6.dp))
+    val palette = trackPalette()
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(15.dp),
+        color = palette.surface,
+        border = BorderStroke(1.dp, palette.line),
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(text = title, style = MaterialTheme.typography.titleSmall, color = palette.ink)
+            Spacer(Modifier.height(5.dp))
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = palette.muted,
             )
-            Spacer(Modifier.height(12.dp))
-            Button(onClick = onClick, enabled = enabled) {
+            Spacer(Modifier.height(11.dp))
+            Button(
+                onClick = onClick,
+                enabled = enabled,
+                shape = RoundedCornerShape(12.dp),
+            ) {
                 Text(actionLabel)
             }
         }
@@ -218,7 +238,12 @@ private fun BackupStatusCard(
 ) {
     when (status) {
         is BackupManager.Status.Idle -> Unit
-        is BackupManager.Status.Running -> Card(modifier = Modifier.fillMaxWidth()) {
+        is BackupManager.Status.Running -> Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(15.dp),
+            color = trackPalette().surface,
+            border = BorderStroke(1.dp, trackPalette().line),
+        ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(modifier = Modifier.width(20.dp).height(20.dp))
@@ -309,9 +334,11 @@ private fun ResultCard(
     extra: String? = null,
     onDismiss: () -> Unit,
 ) {
-    Card(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
+        shape = RoundedCornerShape(15.dp),
+        color = containerColor,
+        border = BorderStroke(1.dp, trackPalette().line),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(text = title, style = MaterialTheme.typography.titleSmall, color = textColor)
@@ -331,16 +358,22 @@ private fun ResultCard(
 
 @Composable
 private fun BackupFormatCard() {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = "备份格式与限制", style = MaterialTheme.typography.titleSmall)
-            Spacer(Modifier.height(6.dp))
+    val palette = trackPalette()
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(15.dp),
+        color = palette.surface,
+        border = BorderStroke(1.dp, palette.line),
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(text = "备份格式与限制", style = MaterialTheme.typography.titleSmall, color = palette.ink)
+            Spacer(Modifier.height(5.dp))
             Text(
                 text = "格式：ProjectTrackBackup v1（ZIP 容器，扩展名 .ptbackup）。" +
                     "包含 manifest.json、data.json 和 attachments/。每个附件都带大小与 SHA-256 校验；" +
                     "未知或不受支持的格式版本、数据库版本会被拒绝，不会做部分恢复。",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = palette.muted,
             )
         }
     }

@@ -1,149 +1,321 @@
 package com.projecttrack.app.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.projecttrack.app.data.preferences.AppTheme
 
-private val GreenLight = lightColorScheme(
-    primary = Color(0xFF1F6F5C),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFA7F2D9),
-    onPrimaryContainer = Color(0xFF002117),
-    secondary = Color(0xFF4B635B),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFCDE8DE),
-    onSecondaryContainer = Color(0xFF072018),
-    tertiary = Color(0xFF436179),
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFC8E6FF),
-    onTertiaryContainer = Color(0xFF001E30),
-    background = Color(0xFFF6FBF8),
-    onBackground = Color(0xFF171D1A),
-    surface = Color(0xFFF6FBF8),
-    onSurface = Color(0xFF171D1A),
-    surfaceVariant = Color(0xFFDBE5E0),
-    onSurfaceVariant = Color(0xFF3F4945),
-    error = Color(0xFFBA1A1A),
-    onError = Color(0xFFFFFFFF),
+/**
+ * 原型中的细粒度颜色令牌。Material 的 ColorScheme 覆盖通用语义，
+ * 这里补充纸张、分隔线、弱化文字等需要跨页面一致的颜色。
+ */
+@Immutable
+data class TrackPalette(
+    val paper: Color,
+    val surface: Color,
+    val surfaceAlt: Color,
+    val surfaceSunken: Color,
+    val ink: Color,
+    val inkSecondary: Color,
+    val muted: Color,
+    val faint: Color,
+    val line: Color,
+    val lineStrong: Color,
+    val accent: Color,
+    val accentDeep: Color,
+    val accentSoft: Color,
+    val accentLine: Color,
+    val onAccent: Color,
+    val danger: Color,
+    val isDark: Boolean,
+) {
+    /** 与项目识别色叠加后的浅底色，用于图标块。 */
+    fun projectIconSurface(color: Color): Color =
+        color.copy(alpha = if (isDark) 0.24f else 0.12f)
+}
+
+private val GreenLightPalette = TrackPalette(
+    paper = Color(0xFFF3F0E7),
+    surface = Color(0xFFFFFDF7),
+    surfaceAlt = Color(0xFFF7F3E9),
+    surfaceSunken = Color(0xFFE8E3D6),
+    ink = Color(0xFF1B231F),
+    inkSecondary = Color(0xFF45514A),
+    muted = Color(0xFF66716A),
+    faint = Color(0xFF7D867F),
+    line = Color(0xFFE3DDCF),
+    lineStrong = Color(0xFFD3CBBA),
+    accent = Color(0xFF1E5A47),
+    accentDeep = Color(0xFF123C30),
+    accentSoft = Color(0xFFE5EEE7),
+    accentLine = Color(0xFFBCD1C3),
+    onAccent = Color(0xFFFBF8EF),
+    danger = Color(0xFFA6483D),
+    isDark = false,
 )
 
-private val GreenDark = darkColorScheme(
-    primary = Color(0xFF8AD5BC),
-    onPrimary = Color(0xFF00382B),
-    primaryContainer = Color(0xFF005140),
-    onPrimaryContainer = Color(0xFFA7F2D9),
-    secondary = Color(0xFFB1CCC2),
-    onSecondary = Color(0xFF1D352E),
-    secondaryContainer = Color(0xFF344C44),
-    onSecondaryContainer = Color(0xFFCDE8DE),
-    tertiary = Color(0xFFABCAE4),
-    onTertiary = Color(0xFF113349),
-    tertiaryContainer = Color(0xFF2A4A61),
-    onTertiaryContainer = Color(0xFFC8E6FF),
-    background = Color(0xFF0F1513),
-    onBackground = Color(0xFFDEE4E0),
-    surface = Color(0xFF0F1513),
-    onSurface = Color(0xFFDEE4E0),
-    surfaceVariant = Color(0xFF3F4945),
-    onSurfaceVariant = Color(0xFFBFC9C4),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
+private val BlueLightPalette = TrackPalette(
+    paper = Color(0xFFF1F3F8),
+    surface = Color(0xFFFFFFFF),
+    surfaceAlt = Color(0xFFF5F7FB),
+    surfaceSunken = Color(0xFFE6EAF2),
+    ink = Color(0xFF151B27),
+    inkSecondary = Color(0xFF3F4A5D),
+    muted = Color(0xFF667085),
+    faint = Color(0xFF7A8497),
+    line = Color(0xFFE0E5EE),
+    lineStrong = Color(0xFFCDD5E2),
+    accent = Color(0xFF2A4BC4),
+    accentDeep = Color(0xFF193184),
+    accentSoft = Color(0xFFE8ECFB),
+    accentLine = Color(0xFFC2CDF2),
+    onAccent = Color(0xFFFBFBFF),
+    danger = Color(0xFFA84545),
+    isDark = false,
 )
 
-private val BlueLight = lightColorScheme(
-    primary = Color(0xFF155E9B),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFD3E4FF),
-    onPrimaryContainer = Color(0xFF001D34),
-    secondary = Color(0xFF526070),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFD6E4F7),
-    onSecondaryContainer = Color(0xFF0F1D2A),
-    tertiary = Color(0xFF00696E),
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFF9DF0F5),
-    onTertiaryContainer = Color(0xFF002021),
-    background = Color(0xFFF8FAFF),
-    onBackground = Color(0xFF191C20),
-    surface = Color(0xFFF8FAFF),
-    onSurface = Color(0xFF191C20),
-    surfaceVariant = Color(0xFFDFE2EB),
-    onSurfaceVariant = Color(0xFF43474E),
-    error = Color(0xFFBA1A1A),
-    onError = Color(0xFFFFFFFF),
+private val MonoLightPalette = TrackPalette(
+    paper = Color(0xFFF3F1EC),
+    surface = Color(0xFFFFFFFF),
+    surfaceAlt = Color(0xFFF7F5F1),
+    surfaceSunken = Color(0xFFE5E1D8),
+    ink = Color(0xFF1A1A19),
+    inkSecondary = Color(0xFF484742),
+    muted = Color(0xFF696862),
+    faint = Color(0xFF7D7C76),
+    line = Color(0xFFE2DED5),
+    lineStrong = Color(0xFFCEC9BD),
+    accent = Color(0xFF1F1F1E),
+    accentDeep = Color(0xFF0C0C0C),
+    accentSoft = Color(0xFFEAE7E0),
+    accentLine = Color(0xFFCFC9BD),
+    onAccent = Color(0xFFFAF8F2),
+    danger = Color(0xFFA0453C),
+    isDark = false,
 )
 
-private val BlueDark = darkColorScheme(
-    primary = Color(0xFFA3C9FF),
-    onPrimary = Color(0xFF00325A),
-    primaryContainer = Color(0xFF00497D),
-    onPrimaryContainer = Color(0xFFD3E4FF),
-    secondary = Color(0xFFBAC8DA),
-    onSecondary = Color(0xFF243241),
-    secondaryContainer = Color(0xFF3A4858),
-    onSecondaryContainer = Color(0xFFD6E4F7),
-    tertiary = Color(0xFF81D4D9),
-    onTertiary = Color(0xFF003739),
-    tertiaryContainer = Color(0xFF004F53),
-    onTertiaryContainer = Color(0xFF9DF0F5),
-    background = Color(0xFF111418),
-    onBackground = Color(0xFFE2E2E6),
-    surface = Color(0xFF111418),
-    onSurface = Color(0xFFE2E2E6),
-    surfaceVariant = Color(0xFF43474E),
-    onSurfaceVariant = Color(0xFFC3C6CF),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
+private val GreenDarkPalette = TrackPalette(
+    paper = Color(0xFF101612),
+    surface = Color(0xFF19211C),
+    surfaceAlt = Color(0xFF1F2922),
+    surfaceSunken = Color(0xFF2A342D),
+    ink = Color(0xFFE5ECE6),
+    inkSecondary = Color(0xFFC2CEC5),
+    muted = Color(0xFF9BA79E),
+    faint = Color(0xFF89968C),
+    line = Color(0xFF303B34),
+    lineStrong = Color(0xFF425046),
+    accent = Color(0xFF9AD8BF),
+    accentDeep = Color(0xFFB9E8D2),
+    accentSoft = Color(0xFF20382D),
+    accentLine = Color(0xFF3C5D4B),
+    onAccent = Color(0xFF082019),
+    danger = Color(0xFFFFB4AB),
+    isDark = true,
 )
 
-private val MonoLight = lightColorScheme(
-    primary = Color(0xFF1B1B1D),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFE3E2E6),
-    onPrimaryContainer = Color(0xFF1B1B1D),
-    secondary = Color(0xFF5D5D62),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFE4E2E7),
-    onSecondaryContainer = Color(0xFF1B1B1D),
-    tertiary = Color(0xFF44474D),
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFE0E2E8),
-    onTertiaryContainer = Color(0xFF191C20),
-    background = Color(0xFFFBF8FF),
-    onBackground = Color(0xFF1B1B1D),
-    surface = Color(0xFFFBF8FF),
-    onSurface = Color(0xFF1B1B1D),
-    surfaceVariant = Color(0xFFE3E2E6),
-    onSurfaceVariant = Color(0xFF46464B),
-    error = Color(0xFFBA1A1A),
-    onError = Color(0xFFFFFFFF),
+private val BlueDarkPalette = TrackPalette(
+    paper = Color(0xFF0F1219),
+    surface = Color(0xFF171B23),
+    surfaceAlt = Color(0xFF1D222C),
+    surfaceSunken = Color(0xFF272D38),
+    ink = Color(0xFFE4E8F2),
+    inkSecondary = Color(0xFFC0C8D8),
+    muted = Color(0xFF98A2B5),
+    faint = Color(0xFF8A94A8),
+    line = Color(0xFF2C3340),
+    lineStrong = Color(0xFF3F4858),
+    accent = Color(0xFFAFC2FF),
+    accentDeep = Color(0xFFD0DAFF),
+    accentSoft = Color(0xFF222D4B),
+    accentLine = Color(0xFF3E4E7F),
+    onAccent = Color(0xFF0A163A),
+    danger = Color(0xFFFFB4AB),
+    isDark = true,
 )
 
-private val MonoDark = darkColorScheme(
-    primary = Color(0xFFC7C6CA),
-    onPrimary = Color(0xFF303033),
-    primaryContainer = Color(0xFF46464A),
-    onPrimaryContainer = Color(0xFFE3E2E6),
-    secondary = Color(0xFFC7C6CA),
-    onSecondary = Color(0xFF303033),
-    secondaryContainer = Color(0xFF46464A),
-    onSecondaryContainer = Color(0xFFE4E2E7),
-    tertiary = Color(0xFFC4C6CD),
-    onTertiary = Color(0xFF2E3135),
-    tertiaryContainer = Color(0xFF44474D),
-    onTertiaryContainer = Color(0xFFE0E2E8),
-    background = Color(0xFF131316),
-    onBackground = Color(0xFFE5E1E6),
-    surface = Color(0xFF131316),
-    onSurface = Color(0xFFE5E1E6),
-    surfaceVariant = Color(0xFF46464B),
-    onSurfaceVariant = Color(0xFFC7C6CA),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
+private val MonoDarkPalette = TrackPalette(
+    paper = Color(0xFF131312),
+    surface = Color(0xFF1C1C1A),
+    surfaceAlt = Color(0xFF23231F),
+    surfaceSunken = Color(0xFF2D2D28),
+    ink = Color(0xFFEDEBE4),
+    inkSecondary = Color(0xFFCBC8BF),
+    muted = Color(0xFFA3A097),
+    faint = Color(0xFF918E85),
+    line = Color(0xFF34332D),
+    lineStrong = Color(0xFF49473F),
+    accent = Color(0xFFD8D4C9),
+    accentDeep = Color(0xFFF1EEE4),
+    accentSoft = Color(0xFF2E2D28),
+    accentLine = Color(0xFF505047),
+    onAccent = Color(0xFF1A1A18),
+    danger = Color(0xFFFFB4AB),
+    isDark = true,
+)
+
+val LocalTrackPalette = staticCompositionLocalOf { GreenLightPalette }
+
+/** 主题选择页需要同时展示三个主题的预览，不依赖当前主题。 */
+fun appThemePalette(theme: AppTheme, darkTheme: Boolean = false): TrackPalette = when (theme) {
+    AppTheme.MONOCHROME -> if (darkTheme) MonoDarkPalette else MonoLightPalette
+    AppTheme.BLUE_WHITE -> if (darkTheme) BlueDarkPalette else BlueLightPalette
+    AppTheme.GREEN_WHITE -> if (darkTheme) GreenDarkPalette else GreenLightPalette
+}
+
+private fun TrackPalette.toColorScheme(dark: Boolean) = if (dark) {
+    darkColorScheme(
+        primary = accent,
+        onPrimary = onAccent,
+        primaryContainer = accentSoft,
+        onPrimaryContainer = accentDeep,
+        secondary = inkSecondary,
+        onSecondary = paper,
+        secondaryContainer = surfaceSunken,
+        onSecondaryContainer = ink,
+        tertiary = accent,
+        onTertiary = onAccent,
+        tertiaryContainer = accentSoft,
+        onTertiaryContainer = accentDeep,
+        background = paper,
+        onBackground = ink,
+        surface = surface,
+        onSurface = ink,
+        surfaceVariant = surfaceAlt,
+        onSurfaceVariant = muted,
+        error = danger,
+        onError = Color(0xFF3A0906),
+        outline = lineStrong,
+        outlineVariant = line,
+        scrim = Color.Black,
+        inverseSurface = ink,
+        inverseOnSurface = paper,
+        inversePrimary = accentDeep,
+    )
+} else {
+    lightColorScheme(
+        primary = accent,
+        onPrimary = onAccent,
+        primaryContainer = accentSoft,
+        onPrimaryContainer = accentDeep,
+        secondary = inkSecondary,
+        onSecondary = surface,
+        secondaryContainer = surfaceSunken,
+        onSecondaryContainer = ink,
+        tertiary = accent,
+        onTertiary = onAccent,
+        tertiaryContainer = accentSoft,
+        onTertiaryContainer = accentDeep,
+        background = paper,
+        onBackground = ink,
+        surface = surface,
+        onSurface = ink,
+        surfaceVariant = surfaceAlt,
+        onSurfaceVariant = muted,
+        error = danger,
+        onError = Color.White,
+        outline = lineStrong,
+        outlineVariant = line,
+        scrim = Color.Black,
+        inverseSurface = ink,
+        inverseOnSurface = paper,
+        inversePrimary = accentDeep,
+    )
+}
+
+private val AppTypography = Typography(
+    headlineLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 32.sp,
+        lineHeight = 38.sp,
+        letterSpacing = (-0.6).sp,
+    ),
+    headlineMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 27.sp,
+        lineHeight = 33.sp,
+        letterSpacing = (-0.4).sp,
+    ),
+    titleLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 21.sp,
+        lineHeight = 27.sp,
+        letterSpacing = (-0.2).sp,
+    ),
+    titleMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 17.sp,
+        lineHeight = 23.sp,
+    ),
+    titleSmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 15.sp,
+        lineHeight = 21.sp,
+    ),
+    bodyLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Normal,
+        fontSize = 15.sp,
+        lineHeight = 23.sp,
+    ),
+    bodyMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Normal,
+        fontSize = 14.sp,
+        lineHeight = 22.sp,
+    ),
+    bodySmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Normal,
+        fontSize = 12.5.sp,
+        lineHeight = 19.sp,
+    ),
+    labelLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Medium,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+    ),
+    labelMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.5.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.2.sp,
+    ),
+    labelSmall = TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Medium,
+        fontSize = 10.5.sp,
+        lineHeight = 15.sp,
+        letterSpacing = 0.3.sp,
+    ),
+)
+
+private val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(18.dp),
+    extraLarge = RoundedCornerShape(22.dp),
 )
 
 /** 应用级主题；不读取 Android 动态取色，主题选择不会被壁纸颜色覆盖。 */
@@ -153,10 +325,22 @@ fun ProjectTrackTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val colors = when (theme) {
-        AppTheme.MONOCHROME -> if (darkTheme) MonoDark else MonoLight
-        AppTheme.BLUE_WHITE -> if (darkTheme) BlueDark else BlueLight
-        AppTheme.GREEN_WHITE -> if (darkTheme) GreenDark else GreenLight
+    val palette = when (theme) {
+        AppTheme.MONOCHROME -> if (darkTheme) MonoDarkPalette else MonoLightPalette
+        AppTheme.BLUE_WHITE -> if (darkTheme) BlueDarkPalette else BlueLightPalette
+        AppTheme.GREEN_WHITE -> if (darkTheme) GreenDarkPalette else GreenLightPalette
     }
-    MaterialTheme(colorScheme = colors, content = content)
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalTrackPalette provides palette,
+    ) {
+        MaterialTheme(
+            colorScheme = palette.toColorScheme(darkTheme),
+            typography = AppTypography,
+            shapes = AppShapes,
+            content = content,
+        )
+    }
 }
+
+@Composable
+fun trackPalette(): TrackPalette = LocalTrackPalette.current

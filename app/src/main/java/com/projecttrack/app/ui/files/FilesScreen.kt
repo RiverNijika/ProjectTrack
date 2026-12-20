@@ -3,6 +3,7 @@ package com.projecttrack.app.ui.files
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -21,17 +23,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,6 +49,7 @@ import com.projecttrack.app.data.model.FileRow
 import com.projecttrack.app.data.model.FileSort
 import com.projecttrack.app.data.model.NodeFilter
 import com.projecttrack.app.ui.AppViewModelProvider
+import com.projecttrack.app.ui.components.BottomDock
 import com.projecttrack.app.ui.components.CategoryFilterRow
 import com.projecttrack.app.ui.components.ConfirmDialog
 import com.projecttrack.app.ui.components.DropdownFilter
@@ -60,12 +58,14 @@ import com.projecttrack.app.ui.components.ErrorState
 import com.projecttrack.app.ui.components.FileRowCard
 import com.projecttrack.app.ui.components.FileSearchField
 import com.projecttrack.app.ui.components.LoadingState
+import com.projecttrack.app.ui.components.PrimaryDockButton
+import com.projecttrack.app.ui.components.ProjectTrackTopRow
 import com.projecttrack.app.ui.components.rememberFileExternalOpener
+import com.projecttrack.app.ui.theme.trackPalette
 
 /**
  * 文件浏览器。项目内文件页与跨项目文件页共用，通过 [FilesViewModel] 读取路由参数区分。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FilesScreen(
     onBack: () -> Unit,
@@ -73,6 +73,7 @@ fun FilesScreen(
     viewModel: FilesViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val palette = trackPalette()
     val snackbarHostState = remember { SnackbarHostState() }
     val externalOpener = rememberFileExternalOpener(snackbarHostState)
     val context = LocalContext.current
@@ -104,46 +105,42 @@ fun FilesScreen(
     }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = if (uiState.isProjectScope) {
-                                "项目文件"
-                            } else {
-                                "全部文件"
-                            },
-                        )
-                        Text(
-                            text = if (uiState.isProjectScope) {
-                                uiState.projectName ?: "当前项目"
-                            } else {
-                                "跨所有项目"
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                    }
-                },
-            )
-        },
+        containerColor = palette.paper,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { importLauncher.launch(arrayOf("*/*")) },
-                icon = { Icon(Icons.Default.Add, contentDescription = "导入文件") },
-                text = { Text("导入文件") },
-            )
+        bottomBar = {
+            BottomDock {
+                PrimaryDockButton(
+                    text = "导入文件",
+                    onClick = { importLauncher.launch(arrayOf("*/*")) },
+                    contentDescription = "导入文件",
+                )
+            }
         },
     ) { innerPadding ->
-        Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            Spacer(Modifier.height(8.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .background(palette.paper)
+                .statusBarsPadding(),
+        ) {
+            ProjectTrackTopRow(onBack = onBack, title = null)
+            Text(
+                text = if (uiState.isProjectScope) "项目文件" else "全部文件",
+                style = MaterialTheme.typography.headlineMedium,
+                color = palette.ink,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
+            )
+            Text(
+                text = if (uiState.isProjectScope) {
+                    uiState.projectName ?: "当前项目"
+                } else {
+                    "跨所有项目 · 只保存在本机"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.muted,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 3.dp, bottom = 8.dp),
+            )
             FileSearchField(
                 value = uiState.filter.search,
                 onValueChange = viewModel::onSearchChange,
@@ -263,10 +260,10 @@ fun FilesScreen(
                     )
                     else -> LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        items(items = uiState.files, key = { it.file.id }) { row ->
+                        items(items = uiState.files, key = { "file-${it.file.id}" }) { row ->
                             FileRowCard(
                                 row = row,
                                 showProject = true,

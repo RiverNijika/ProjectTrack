@@ -6,14 +6,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.projecttrack.app.data.file.FileImportGateway
 import com.projecttrack.app.data.file.FileImportManager
+import com.projecttrack.app.data.model.Project
 import com.projecttrack.app.data.repository.ProjectRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class RecordStatusUiState(
+    val project: Project? = null,
     val title: String = "",
     val description: String = "",
     val occurredAt: Long = System.currentTimeMillis(),
@@ -44,6 +47,17 @@ class RecordStatusViewModel(
 
     private val _uiState = MutableStateFlow(RecordStatusUiState())
     val uiState: StateFlow<RecordStatusUiState> = _uiState.asStateFlow()
+
+    init {
+        // 只读取项目摘要用于表单上下文，不改变任何数据。
+        viewModelScope.launch {
+            repository.observeProject(projectId)
+                .catch { /* 上下文读取失败不阻塞表单保存 */ }
+                .collect { project ->
+                    _uiState.update { it.copy(project = project) }
+                }
+        }
+    }
 
     fun onTitleChange(value: String) {
         _uiState.update {

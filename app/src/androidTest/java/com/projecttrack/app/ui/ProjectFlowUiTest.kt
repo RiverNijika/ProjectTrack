@@ -23,14 +23,10 @@ import java.util.UUID
 
 /**
  * Compose 主流程验收：
- * 创建项目、节点、节点记录、返回导航、备份入口与删除清理。
+ * 设置入口/备份子页、创建项目、统一记录、节点记录、日期分组时间线、删除清理。
  *
  * 测试使用带随机后缀的独立测试数据，不删除设备上其他项目。
  * 需要设备/模拟器；没有设备时仅参与编译。
- *
- * HyperOS/MIUI 会阻止 instrumentation 进程发起的后台 Activity 启动。这里使用
- * UiAutomation 以 shell 身份启动 MainActivity，再用 EmptyComposeRule 操作界面，
- * 不修改系统设置。
  */
 @RunWith(AndroidJUnit4::class)
 class ProjectFlowUiTest {
@@ -41,9 +37,7 @@ class ProjectFlowUiTest {
     @Before
     fun launchApp() {
         DeviceTestSupport.launchMainActivity()
-        composeRule.waitUntil(15_000) {
-            composeRule.onAllNodesWithText("本地项目进度跟踪").fetchSemanticsNodes().isNotEmpty()
-        }
+        waitForText("ProjectTrack")
     }
 
     private fun waitForText(text: String, timeoutMillis: Long = 15_000) {
@@ -63,34 +57,38 @@ class ProjectFlowUiTest {
     }
 
     @Test
-    fun createProjectNodeAndNoteThenNavigateBackThroughBackupEntryAndDeleteTestProject() {
+    fun createProjectRecordAndNoteThenVerifySettingsBackupAndDelete() {
         val suffix = UUID.randomUUID().toString().take(8)
         val projectName = "仪器测试项目-$suffix"
         val nodeTitle = "阻塞节点-$suffix"
         val noteContent = "节点记录-$suffix"
 
-        // 备份入口与返回导航。
-        waitForText("备份与恢复")
-        composeRule.onAllNodesWithText("备份与恢复").onFirst().performClick()
+        // 备份入口已收进设置首页，不再占用项目列表。
+        composeRule.onNodeWithContentDescription("设置").performClick()
+        waitForText("外观主题")
+        waitForText("时间显示")
+        composeRule.onNodeWithText("备份与恢复").performClick()
         waitForText("导出完整备份")
         composeRule.onNodeWithText("导出完整备份").assertIsDisplayed()
         composeRule.onNodeWithText("从备份恢复").assertIsDisplayed()
         composeRule.onNodeWithText("选择导出位置").assertIsDisplayed()
         clickBackButton()
-        // 备份页底部也包含 “ProjectTrackBackup”，必须用项目列表独有的副标题确认返回。
-        waitForText("本地项目进度跟踪")
-        assertTrue(composeRule.onAllNodesWithText("备份与恢复").fetchSemanticsNodes().isNotEmpty())
+        waitForText("外观主题")
+        clickBackButton()
+        waitForText("ProjectTrack")
 
-        // 有项目时 FAB 的文字可能不进入语义树，使用 contentDescription 定位。
+        // 创建带默认视觉标识的项目。
         waitForContentDescription("新建项目")
         composeRule.onNodeWithContentDescription("新建项目").performClick()
+        waitForText("给项目一个名字，和一个容易辨认的标识。")
         composeRule.waitUntil(15_000) {
             composeRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size >= 2
         }
         composeRule.onAllNodes(hasSetTextAction()).onFirst().performTextInput(projectName)
-        composeRule.onNodeWithText("保存").performClick()
+        composeRule.onNodeWithContentDescription("保存项目").performClick()
         waitForText(projectName)
 
+        // 空项目的 Spotlight 提供“记录第一次情况”路径。
         composeRule.onNodeWithText(projectName).performClick()
         waitForText("记录第一次情况")
         composeRule.onNodeWithText("记录第一次情况").performClick()
@@ -100,12 +98,15 @@ class ProjectFlowUiTest {
         }
         composeRule.onAllNodes(hasSetTextAction()).onFirst().performTextInput(nodeTitle)
         composeRule.onAllNodes(hasSetTextAction()).onLast().performTextInput("阻塞情况说明")
-        composeRule.onNodeWithText("保存节点").performClick()
+        composeRule.onNodeWithContentDescription("保存节点").performClick()
         waitForText(nodeTitle)
+        waitForText("今天")
 
-        // 项目详情的时间线卡片与“当前状态”卡片都可能显示节点标题，选择最后一个可点击卡片。
-        composeRule.onAllNodesWithText(nodeTitle).onLast().performClick()
+        // 当前状态 Spotlight 提供明确的“查看节点”路径。
+        waitForText("查看节点")
+        composeRule.onNodeWithText("查看节点").performClick()
         waitForText("添加记录")
+        waitForText("未指定")
         composeRule.onAllNodesWithText("添加记录").onFirst().performClick()
         composeRule.waitUntil(15_000) {
             composeRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
@@ -113,12 +114,20 @@ class ProjectFlowUiTest {
         composeRule.onAllNodes(hasSetTextAction()).onFirst().performTextInput(noteContent)
         composeRule.onNodeWithText("保存记录").performClick()
         waitForText(noteContent)
-        // 节点页可滚动；保存后笔记可能在视口外，滚动后再断言可见。
         composeRule.onNodeWithText(noteContent).performScrollTo().assertIsDisplayed()
 
-        // 返回导航：节点详情 -> 项目详情（使用页面顶栏返回按钮）。
+        // 节点详情 -> 项目详情。
         clickBackButton()
         waitForText(projectName)
+        waitForText("当前状态")
+
+        // 记录与文件分区保持可达。
+        composeRule.onNodeWithText("记录").performClick()
+        waitForText("文字记录")
+        composeRule.onNodeWithText("时间线").performClick()
+        composeRule.onNodeWithText("文件").performClick()
+        waitForText("还没有文件")
+        composeRule.onNodeWithText("时间线").performClick()
 
         // 清理本测试创建的项目；只删除随机命名的测试项目。
         composeRule.onNodeWithContentDescription("项目操作").performClick()

@@ -1,15 +1,18 @@
 package com.projecttrack.app.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -18,11 +21,13 @@ import com.projecttrack.app.R
 import com.projecttrack.app.data.model.Project
 import com.projecttrack.app.data.model.ProjectColor
 import com.projecttrack.app.data.model.ProjectIcon
+import com.projecttrack.app.ui.theme.trackPalette
 
 /**
  * 项目视觉标识：图标 + 颜色。
  *
- * 颜色只用于识别，不表示阻塞/完成等状态；项目名称、当前状态和图标本身仍提供非颜色信息。
+ * 采用原型的浅色识别块而不是大面积实色：颜色只用于识别，
+ * 不表示阻塞/完成等状态；项目名称、当前状态和图标本身仍提供非颜色信息。
  */
 @Composable
 fun ProjectVisualBadge(
@@ -31,11 +36,15 @@ fun ProjectVisualBadge(
     modifier: Modifier = Modifier,
     size: Int = 40,
 ) {
-    val colorValue = projectColorValue(color)
+    val palette = trackPalette()
+    val base = projectColorValue(color)
+    val tint = if (palette.isDark) lerp(base, Color.White, 0.42f) else base
+    val shape = RoundedCornerShape((size * 0.32f).dp)
     Box(
         modifier = modifier
             .size(size.dp)
-            .background(colorValue, CircleShape)
+            .background(base.copy(alpha = if (palette.isDark) 0.24f else 0.11f), shape)
+            .border(BorderStroke(1.dp, base.copy(alpha = if (palette.isDark) 0.45f else 0.24f)), shape)
             .semantics {
                 contentDescription = "项目图标：${projectIconLabel(icon)}，识别色：${projectColorLabel(color)}"
             },
@@ -44,8 +53,8 @@ fun ProjectVisualBadge(
         Icon(
             painter = painterResource(id = projectIconRes(icon)),
             contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size((size * 0.58f).dp),
+            tint = tint,
+            modifier = Modifier.size((size * 0.52f).dp),
         )
     }
 }

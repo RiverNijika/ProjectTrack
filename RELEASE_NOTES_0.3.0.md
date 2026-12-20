@@ -6,6 +6,17 @@
 >
 > `versionCode = 3`，`versionName = 0.3.0`；当前正式稳定版本仍是 **0.2.0（versionCode 2，Tag v0.2.0）**。本候选未签名、未创建 Tag/Release、未上传任何构建产物。
 
+## 界面与操作重构
+
+- 主页：品牌区、项目数量、项目卡片；卡片用底部分隔状态条突出“当前状态”和时间；设置入口清晰，新建项目为固定底部主操作。
+- 项目详情：项目图标/名称/简介 Hero；当前状态 Spotlight 可进入当前节点；时间线/记录/文件三个分段；时间线按日期分组，带时间、节点标点和卡片；底部固定“记录当前情况”。
+- 记录当前情况：显示所属项目上下文；标题、说明、手动时间、相关文件分节；文件添加入口为虚线区域；保存按钮固定在底部 Dock，键盘和系统导航栏出现时仍可用；部分失败保留节点并只重试失败文件。
+- 新建项目：名称/简介简单表单；项目预览实时反映图标、颜色和名称；图标与识别色选择使用同一套视觉标识；未保存返回确认。
+- 节点详情：所属项目、标题、说明、创建时间与手动指定时间（未设置显示“未指定”）、文字记录和文件分区；添加记录/导入文件/节点操作保持可达。
+- 修复节点详情同时显示文字记录和文件时，两类自增 id 可能相同导致 LazyColumn 重复 key 崩溃的问题；两类列表 key 已加类型前缀，并有回归测试。
+- 设置：首页仅保留外观主题、时间显示、备份与恢复三个列表项并显示当前摘要；三个子页分别提供主题预览、时间规则和本地备份操作。
+- 本轮是 UI/交互重构：**没有提升 Room 版本（仍为 2）、没有改变备份格式（format 1 / databaseVersion 2）、没有新增迁移**。
+
 ## 主题与项目视觉
 
 - 应用级整体主题：绿白（默认）、蓝白、黑白 Monochrome。
@@ -45,14 +56,15 @@
 - v2 备份完整保留图标、颜色、手动时间标志和两个时间原值；恢复后生成新 ID 但视觉标识不变。
 - 未知未来格式/数据库版本明确拒绝并提示升级，不修改现有数据。
 - 附件大小、SHA-256、关系与路径校验继续有效。
+- **旧数据继承**：本轮 UI 重构没有修改实体、DAO、数据库版本或备份 reader；既有数据库通过只读关系/字段检查，旧项目列表可直接显示。0.2.0/本轮 0.3.0 开发数据均不迁移、不重置、不要求重新创建项目。
 
 ## 测试与设备
 
-- JVM：**87 tests，0 failures/errors/skips**（保留原 77 项并新增时间/视觉/备份/ repository 测试）。
-- Android 仪器测试：**21 tests**。
-- API 36：**21/21 通过**。
-- API 26：**21/21 通过**（SAF MediaStore 测试按既有 API29+ 条件跳过）。
-- 新增覆盖：三主题持久化、设置页主题/时间选择、项目视觉创建与恢复、Room 1→2、v1/v2 备份、节点时间不可变、文件关联不改时间、统一流程无附件/有附件/部分失败重试、迁移后关系保留、Compose 设置/项目视觉/记录流程、可访问性 contentDescription。
+- JVM：**89 tests，0 failures/errors/skips**（保留原 77 项，并新增时间/视觉/备份/repository/重复 key 回归测试）。
+- Android 仪器测试：**24 tests**。
+- API 36：**24/24 通过**。
+- API 26：**24/24 通过**（SAF MediaStore 测试按既有 API29+ 条件跳过）。
+- 新增覆盖：三主题持久化与预览、设置三子页、项目视觉创建与恢复、Room 1→2、v1/v2 备份、节点时间不可变、文件关联不改时间、设置切换不改写时间、统一流程无附件/有附件/部分失败重试、既有数据库只读继承检查、Compose 主页/详情/记录/设置流程、可访问性 contentDescription、键盘场景保存按钮、横竖屏布局。
 - 红米 M511CD / API 37 当前未连接：**BLOCKED_PHONE**，未执行本轮真机复测；不能声称真机已验证。
 - `assembleDebug`、`assembleDebugAndroidTest`、`testDebugUnitTest`、`lint`、`assembleRelease`、`bundleRelease` 全部通过；Lint 0 errors / 4 warnings。
 - Release/AAB 仅为未签名候选构建，未上传；不包含 debug 测试宿主，无新增 Internet/相机/麦克风/外部存储权限。
@@ -65,6 +77,7 @@
 - 低存储、大备份人工取消、进程被杀恢复仍需更多设备级验证。
 - 离线正式密钥备份仍按所有者决定暂缓，风险未消除。
 - 历史一次性 HyperOS 空白窗口本轮未复现，不能据此证明已修复。
+- 文件浏览器和媒体预览已保持功能并映射主题，但媒体预览页不是本轮页面级重绘范围；无大屏平板专项排版。
 
 ---
 
@@ -73,6 +86,17 @@
 > **Status: 0.3.0 development candidate; not released.**
 >
 > `versionCode = 3`, `versionName = 0.3.0`; the current published stable version remains **0.2.0 (versionCode 2, tag v0.2.0)**. This candidate is unsigned, has no tag or GitHub Release, and no build artifact has been uploaded.
+
+## UI and interaction refactor
+
+- Home: brand area, project count, and project cards. A separated status strip emphasizes each project's “current status” and time; the settings entry is clear and “New project” is the fixed bottom primary action.
+- Project detail: icon/name/description hero; a current-status spotlight that opens the current node; distinct Timeline/Records/Files sections; a date-grouped timeline with time, node dot, and cards; a fixed bottom “Record current status” action.
+- Record current status: project context; sectioned title, description, manual time, and files; a dashed file drop area; save stays in a bottom dock and remains available with the keyboard and system navigation; partial failures keep the node and retry only failed files.
+- New project: simple name/description form, live project preview reflecting icon/color/name, one visual identity system for icon/color selection, and an unsaved-change prompt.
+- Node detail: owning project, title, description, created time vs. manual time (“Not specified” when unset), notes, and files; add-note/import-file/node-actions remain reachable.
+- Fixed a crash when a node showed both notes and files whose independently auto-incremented IDs matched: LazyColumn keys are now prefixed by item type, with regression tests.
+- Settings: home lists only Appearance, Time Display, and Backup & Restore with current summaries; three subpages provide theme previews, time rules, and local backup actions.
+- This round is a UI/interaction refactor: **Room is not bumped (still 2), the backup format is unchanged (format 1 / databaseVersion 2), and no new migration is added**.
 
 ## Themes and project visuals
 
@@ -113,14 +137,15 @@
 - v2 restores preserve icons, colors, manual-time flags, and both timestamp values; IDs are remapped but visuals remain stable.
 - Unknown future format/database versions are rejected with upgrade guidance and no partial restore.
 - Existing attachment size, SHA-256, relationship, and path validation remains in force.
+- **Existing-data inheritance**: this UI refactor does not modify entities, DAOs, database version, or backup readers. The existing database passed read-only field/relationship checks, and old project data rendered directly. No reset, no reinstall, and no project recreation is required.
 
 ## Tests and devices
 
-- JVM: **87 tests, 0 failures/errors/skips** (the original 77 plus new time/visual/backup/repository tests).
-- Android instrumentation: **21 tests**.
-- API 36: **21/21 passed**.
-- API 26: **21/21 passed** (SAF MediaStore test skipped by its existing API29+ condition).
-- Added coverage: theme persistence, settings theme/time selection, project visual creation/restore, Room 1→2, v1/v2 backups, immutable node times, file association not changing times, unified flow without/with attachments and partial-failure retry, relation preservation after migration, Compose settings/project-visual/record-flow tests, and accessibility content descriptions.
+- JVM: **89 tests, 0 failures/errors/skips** (the original 77 plus time/visual/backup/repository and duplicate-key regression tests).
+- Android instrumentation: **24 tests**.
+- API 36: **24/24 passed**.
+- API 26: **24/24 passed** (SAF MediaStore test skipped by its existing API29+ condition).
+- Added coverage: theme persistence/previews, settings subpages, project visual creation/restore, Room 1→2, v1/v2 backups, immutable node times, file association not changing times, time-setting switch not mutating stored values, unified flow without/with attachments and partial-failure retry, existing-database read-only inheritance, Compose home/detail/record/settings flows, accessibility content descriptions, save button with keyboard, and portrait/landscape layouts.
 - Redmi M511CD / API 37 is not connected: **BLOCKED_PHONE**; no phone retest was performed for this round.
 - `assembleDebug`, `assembleDebugAndroidTest`, `testDebugUnitTest`, `lint`, `assembleRelease`, and `bundleRelease` all passed; Lint has 0 errors / 4 warnings.
 - Release/AAB are unsigned candidate builds only and were not uploaded. No debug test host is included, and no Internet/camera/microphone/external-storage permission was added.
@@ -133,3 +158,4 @@
 - Low-storage, large-backup manual cancellation, and process-killed recovery need further device-level verification.
 - Offline production-key backup remains deferred by the owner; the risk is not eliminated.
 - The historical one-off HyperOS blank window was not reproduced this round; that does not prove it is fixed.
+- The file browser and media preview retain functionality and map the theme, but the media preview page is outside this round's page-level redraw; large-tablet layout is not specially tuned.
